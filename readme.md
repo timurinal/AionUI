@@ -744,4 +744,13 @@ This project is licensed under [Apache-2.0](LICENSE).
 
 </div>
 
+## Licensing
+
+This fork contains code under two licenses:
+
+- **Original fork code** — everything added by this fork (the bots system: orchestrator, memory, vault, connectors, personal MCP server, related UI; CI workflows; account-system removal changes) is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE-MITNC-1.0.txt) · `SPDX-License-Identifier: LicenseRef-MITNC-1.0` · Copyright (c) 2026 Timur Inal.
+- **Retained AionUi code** — files derived from [AionUi](https://github.com/iOfficeAI/AionUi) remain under the Apache License 2.0 ([LICENSE](./LICENSE)).
+
+New contributions to this fork should use MITNC-1.0 headers (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`). Files carrying an Apache-2.0 SPDX header stay Apache-2.0.
+
 <sub><a href="https://linux.do/">LINUX DO - A New Ideal Community</a></sub>
