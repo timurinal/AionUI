@@ -39,7 +39,8 @@
     "hide": "Hide from sidebar",
     "show": "Show in sidebar",
     "hideSuccess": "Bot hidden from sidebar",
-    "showSuccess": "Bot shown in sidebar"
+    "showSuccess": "Bot shown in sidebar",
+    "messageFrom": "Message from {{name}}"
   },
   "edit": {
     "createTitle": "New Bot",
@@ -114,6 +115,57 @@
     "connected": "Connected",
     "failed": "Failed",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Advanced",
+    "triggerPromptLabel": "Email trigger prompt",
+    "triggerPromptPlaceholder": "When new mail arrives, ask the bot to...",
+    "triggerPromptHint": "Optional. When new mail arrives, the bot also receives this prompt with a short summary of the new messages."
+  },
+  "schedules": {
+    "menuLabel": "Schedules",
+    "title": "Scheduled tasks",
+    "description": "Run a prompt automatically on a cron schedule. Due tasks send a message to this bot.",
+    "newTitle": "New schedule",
+    "namePlaceholder": "Schedule name, e.g. Morning brief",
+    "cronPlaceholder": "Cron expression, e.g. 0 9 * * *",
+    "cronHint": "5-field cron in local time: minute hour day month weekday",
+    "promptPlaceholder": "Prompt to run on schedule",
+    "add": "Add schedule",
+    "empty": "No schedules yet",
+    "nextRun": "Next run: {{time}}",
+    "required": "Please fill in name, cron expression, and prompt",
+    "created": "Schedule created",
+    "createFailed": "Failed to create schedule",
+    "updateFailed": "Failed to update schedule",
+    "deleted": "Schedule deleted",
+    "deleteFailed": "Failed to delete schedule",
+    "loadFailed": "Failed to load schedules",
+    "delete": "Delete schedule",
+    "cron": {
+      "everyMinute": "Every minute",
+      "everyMinutes": "Every {{count}} minutes",
+      "hourly": "Every hour",
+      "daily": "Every day at {{time}}",
+      "weekdays": "Weekdays at {{time}}",
+      "weekly": "Every {{day}} at {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "Email draft ready",
+    "description": "Review or edit this draft. Nothing is sent until you approve it.",
+    "toLabel": "To",
+    "ccLabel": "Cc (optional)",
+    "subjectLabel": "Subject",
+    "bodyLabel": "Body",
+    "send": "Send email",
+    "discard": "Discard",
+    "sentTitle": "Email sent",
+    "discardedTitle": "Draft discarded",
+    "summary": "To {{to}} · {{subject}}",
+    "noSubject": "(no subject)",
+    "sentSuccess": "Email sent",
+    "sendFailed": "Failed to send email",
+    "discardFailed": "Failed to discard draft",
+    "recipientRequired": "Please enter a recipient"
   }
 }

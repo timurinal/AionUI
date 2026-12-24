@@ -12,7 +12,7 @@ import {
   initSchema,
   setDatabaseVersion,
 } from '@process/services/database/schema';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const BOT_TABLES = ['bot_messages', 'bot_tasks', 'bots'];
 

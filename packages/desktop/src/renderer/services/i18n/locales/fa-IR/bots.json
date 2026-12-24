@@ -39,7 +39,8 @@
     "hide": "پنهان کردن از نوار کناری",
     "show": "نمایش در نوار کناری",
     "hideSuccess": "ربات از نوار کناری پنهان شد",
-    "showSuccess": "ربات در نوار کناری نمایش داده شد"
+    "showSuccess": "ربات در نوار کناری نمایش داده شد",
+    "messageFrom": "پیام از طرف {{name}}"
   },
   "edit": {
     "createTitle": "ربات جدید",
@@ -114,6 +115,57 @@
     "connected": "متصل",
     "failed": "ناموفق",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "پیشرفته",
+    "triggerPromptLabel": "درخواست فعال‌سازی ایمیل",
+    "triggerPromptPlaceholder": "وقتی ایمیل جدید رسید، از ربات بخواهید...",
+    "triggerPromptHint": "اختیاری. وقتی ایمیل جدید می‌رسد، ربات این درخواست را همراه خلاصه‌ای از پیام‌های جدید دریافت می‌کند."
+  },
+  "schedules": {
+    "menuLabel": "زمان‌بندی‌ها",
+    "title": "کارهای زمان‌بندی‌شده",
+    "description": "یک درخواست را به‌طور خودکار طبق زمان‌بندی cron اجرا می‌کند. کارهای سررسیده به این ربات پیام ارسال می‌کنند.",
+    "newTitle": "زمان‌بندی جدید",
+    "namePlaceholder": "نام زمان‌بندی، مثلاً خلاصه صبح",
+    "cronPlaceholder": "عبارت cron، مثلاً 0 9 * * *",
+    "cronHint": "cron پنج‌قسمتی به وقت محلی: دقیقه ساعت روز ماه روز هفته",
+    "promptPlaceholder": "درخواست برای اجرا طبق زمان‌بندی",
+    "add": "افزودن زمان‌بندی",
+    "empty": "هنوز زمان‌بندی‌ای وجود ندارد",
+    "nextRun": "اجرای بعدی: {{time}}",
+    "required": "لطفاً نام، عبارت cron و درخواست را وارد کنید",
+    "created": "زمان‌بندی ایجاد شد",
+    "createFailed": "ایجاد زمان‌بندی ناموفق بود",
+    "updateFailed": "به‌روزرسانی زمان‌بندی ناموفق بود",
+    "deleted": "زمان‌بندی حذف شد",
+    "deleteFailed": "حذف زمان‌بندی ناموفق بود",
+    "loadFailed": "بارگذاری زمان‌بندی‌ها ناموفق بود",
+    "delete": "حذف زمان‌بندی",
+    "cron": {
+      "everyMinute": "هر دقیقه",
+      "everyMinutes": "هر {{count}} دقیقه",
+      "hourly": "هر ساعت",
+      "daily": "هر روز {{time}}",
+      "weekdays": "روزهای کاری {{time}}",
+      "weekly": "هر {{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "پیش‌نویس ایمیل آماده است",
+    "description": "این پیش‌نویس را بررسی یا ویرایش کنید. تا تأیید شما چیزی ارسال نمی‌شود.",
+    "toLabel": "به",
+    "ccLabel": "رونوشت (اختیاری)",
+    "subjectLabel": "موضوع",
+    "bodyLabel": "متن",
+    "send": "ارسال ایمیل",
+    "discard": "رد کردن",
+    "sentTitle": "ایمیل ارسال شد",
+    "discardedTitle": "پیش‌نویس رد شد",
+    "summary": "به {{to}} · {{subject}}",
+    "noSubject": "(بدون موضوع)",
+    "sentSuccess": "ایمیل ارسال شد",
+    "sendFailed": "ارسال ایمیل ناموفق بود",
+    "discardFailed": "رد کردن پیش‌نویس ناموفق بود",
+    "recipientRequired": "لطفاً گیرنده را وارد کنید"
   }
 }

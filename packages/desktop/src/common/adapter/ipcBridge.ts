@@ -98,7 +98,7 @@ import type { AgentMetadata } from '@/renderer/utils/model/agentTypes';
 import type { Theme } from '@/common/theme/types';
 import type { AttachFolderRequest, ProjectDetailDto, ProjectEntryDto } from '@/common/types/project';
 import type { ChatFileRef, ContentEncoding } from '@/common/types/chatFile';
-import type { Bot, BotMessage, BotStatus, BotTask } from '@/common/types/bot';
+import type { Bot, BotActionCardStatusResult, BotMessage, BotSchedule, BotStatus, BotTask } from '@/common/types/bot';
 import type { ProtocolDetectionRequest, ProtocolDetectionResponse } from '../utils/protocolDetector';
 import {
   buildCreateConversationBody,
@@ -1618,6 +1618,7 @@ export type BotEmailConfig = {
   imap: BotEmailEndpointConfig;
   smtp: BotEmailEndpointConfig;
   pollIntervalSec: number;
+  triggerPrompt?: string;
   lastError?: string;
 };
 
@@ -1626,6 +1627,7 @@ export type BotEmailConfigInput = {
   imap: BotEmailEndpointInput;
   smtp: BotEmailEndpointInput;
   pollIntervalSec: number;
+  triggerPrompt?: string;
 };
 
 export type BotEmailVerifyResult = {
@@ -1685,9 +1687,28 @@ export const bots = {
       smtpPassword?: string;
     }
   >('bots.setEmailConfig'),
+  listSchedules: bridge.buildProvider<BotSchedule[], { botId: string }>('bots.listSchedules'),
+  createSchedule: bridge.buildProvider<
+    BotSchedule,
+    { botId: string; name: string; cronExpr: string; prompt: string; enabled?: boolean }
+  >('bots.createSchedule'),
+  updateSchedule: bridge.buildProvider<
+    BotSchedule,
+    { id: string; name?: string; cronExpr?: string; prompt?: string; enabled?: boolean }
+  >('bots.updateSchedule'),
+  deleteSchedule: bridge.buildProvider<void, { id: string }>('bots.deleteSchedule'),
+  resolveActionCard: bridge.buildProvider<
+    BotActionCardStatusResult,
+    {
+      messageId: string;
+      action: 'send' | 'discard';
+      edited?: { to?: string; subject?: string; body_text?: string; cc?: string };
+    }
+  >('bots.resolveActionCard'),
   statusChanged: bridge.buildEmitter<BotStatusChangedEvent>('bots.statusChanged'),
   messagesChanged: bridge.buildEmitter<BotMessagesChangedEvent>('bots.messagesChanged'),
   vaultChanged: bridge.buildEmitter<Record<string, never>>('bots.vaultChanged'),
+  schedulesChanged: bridge.buildEmitter<{ botId: string }>('bots.schedulesChanged'),
 };
 
 // ---------------------------------------------------------------------------

@@ -4,23 +4,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { BotMessage } from '@/common/types/bot';
+import type { Bot, BotMessage } from '@/common/types/bot';
 import MarkdownView from '@renderer/components/Markdown';
 import { Button } from '@arco-design/web-react';
 import classNames from 'classnames';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import SecureFormCard, { type SecureFormMeta, type SecureFormStatus } from './SecureFormCard';
+import EmailComposeCard, { parseEmailComposeMeta } from './components/EmailComposeCard';
+import SecureFormCard, { type SecureFormMeta, type SecureFormStatus } from './components/SecureFormCard';
 
 type BotMessageListProps = {
   messages: BotMessage[];
+  bots?: Bot[];
   working: boolean;
   thinking: boolean;
   onRefreshMessages?: () => void | Promise<void>;
 };
 
 const WORKING_DOT_DELAYS = ['0ms', '150ms', '300ms'];
+const BOT_MESSAGE_PATTERN = /^Message from ([^:\n]+): ([\s\S]*)$/;
 
 const parseSecureFormMeta = (message: BotMessage): SecureFormMeta | null => {
   const record = message as BotMessage & { kind?: unknown; meta?: unknown };
@@ -47,7 +50,7 @@ const parseSecureFormMeta = (message: BotMessage): SecureFormMeta | null => {
   };
 };
 
-const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thinking, onRefreshMessages }) => {
+const BotMessageList: React.FC<BotMessageListProps> = ({ messages, bots, working, thinking, onRefreshMessages }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const endRef = useRef<HTMLDivElement>(null);
@@ -77,6 +80,15 @@ const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thin
             );
           }
 
+          const emailComposeMeta = parseEmailComposeMeta(message);
+          if (emailComposeMeta) {
+            return (
+              <div key={message.id} data-testid={`bot-message-${message.id}`} className='flex justify-center'>
+                <EmailComposeCard messageId={message.id} meta={emailComposeMeta} onRefresh={onRefreshMessages} />
+              </div>
+            );
+          }
+
           if (message.role === 'system') {
             return (
               <div key={message.id} className='flex justify-center' data-testid={`bot-message-${message.id}`}>
@@ -88,6 +100,12 @@ const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thin
           }
 
           const isUser = message.role === 'user';
+          const messageFrom = isUser ? BOT_MESSAGE_PATTERN.exec(message.content) : null;
+          const sourceBotName = messageFrom?.[1]?.trim() ?? '';
+          const sourceBot = sourceBotName
+            ? bots?.find((item) => item.name.trim().toLowerCase() === sourceBotName.toLowerCase())
+            : undefined;
+          const displayContent = messageFrom ? messageFrom[2] : message.content;
           return (
             <div key={message.id} className='flex flex-col'>
               <div className={classNames('flex', isUser ? 'justify-end' : 'justify-start')}>
@@ -99,7 +117,17 @@ const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thin
                     isUser ? 'rounded-8px rounded-br-2px bg-message-user' : 'rounded-8px rounded-bl-2px bg-fill-2'
                   )}
                 >
-                  <MarkdownView>{message.content}</MarkdownView>
+                  {messageFrom ? (
+                    <div
+                      data-testid={`bot-message-from-${message.id}`}
+                      data-source-bot-emoji={sourceBot?.emoji ?? ''}
+                      className='mb-4px flex items-center gap-4px text-11px text-t-tertiary'
+                    >
+                      {sourceBot ? <span className='text-12px leading-none'>{sourceBot.emoji}</span> : null}
+                      <span>{t('bots.page.messageFrom', { name: sourceBotName })}</span>
+                    </div>
+                  ) : null}
+                  <MarkdownView>{displayContent}</MarkdownView>
                 </div>
               </div>
               {message.task_id && (

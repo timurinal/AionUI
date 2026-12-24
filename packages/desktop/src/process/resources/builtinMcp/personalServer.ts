@@ -207,6 +207,56 @@ const registerTools = (server: McpServer): void => {
   );
 
   server.tool(
+    'email_compose_draft',
+    'Prepare an email draft for the user to review and approve in chat. This does NOT send the email: it posts an action card that the user must approve or discard. Use this instead of email_send for outbound mail unless the user explicitly asked to send immediately.',
+    {
+      to: z.string().min(1).describe('Recipient email address(es).'),
+      subject: z.string().describe('Email subject line.'),
+      body_text: z.string().describe('Plain-text email body.'),
+      cc: z.string().optional().describe('Optional CC recipient email address(es).'),
+      bot_id: z.string().min(1).optional().describe('Identifier of the bot making the request.'),
+    },
+    async ({ to, subject, body_text, cc, bot_id }) => {
+      try {
+        const result = await postToPersonalApi({
+          action: 'email.compose_draft',
+          to,
+          subject,
+          body_text,
+          ...(cc !== undefined ? { cc } : {}),
+          ...(bot_id !== undefined ? { bot_id } : {}),
+        });
+        return okResult(result);
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.tool(
+    'message_bot',
+    'Send a message to another bot by name (case-insensitive). The target bot receives it as a chat message and processes it.',
+    {
+      to_bot_name: z.string().min(1).describe('Name of the target bot.'),
+      message: z.string().min(1).describe('Message to send to the target bot.'),
+      bot_id: z.string().min(1).optional().describe('Identifier of the bot making the request.'),
+    },
+    async ({ to_bot_name, message, bot_id }) => {
+      try {
+        const result = await postToPersonalApi({
+          action: 'bot.message',
+          to_bot_name,
+          message,
+          ...(bot_id !== undefined ? { bot_id } : {}),
+        });
+        return okResult(result);
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.tool(
     'request_credential',
     'Ask the user to provide a credential (alias + reason). The app prompts the user and stores any secret directly in the encrypted vault. Secret values are filled by the app directly and are NEVER returned to the model; this tool only returns a status such as form_posted, stored, or denied.',
     {

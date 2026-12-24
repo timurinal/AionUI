@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ipcBridge } from '@/common';
 import { createBotManager, type BotManager } from '@process/services/bots/botManager';
 import { initSchema } from '@process/services/database/schema';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 describe('botManager', () => {
   let driver: TestSqliteDriver;

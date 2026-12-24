@@ -39,7 +39,8 @@
     "hide": "Masquer de la barre latérale",
     "show": "Afficher dans la barre latérale",
     "hideSuccess": "Bot masqué de la barre latérale",
-    "showSuccess": "Bot affiché dans la barre latérale"
+    "showSuccess": "Bot affiché dans la barre latérale",
+    "messageFrom": "Message de {{name}}"
   },
   "edit": {
     "createTitle": "Nouveau bot",
@@ -114,6 +115,57 @@
     "connected": "Connecté",
     "failed": "Échec",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Avancé",
+    "triggerPromptLabel": "Prompt de déclenchement e-mail",
+    "triggerPromptPlaceholder": "Lorsqu'un nouvel e-mail arrive, demandez au bot...",
+    "triggerPromptHint": "Facultatif. Lorsqu'un nouvel e-mail arrive, le bot reçoit aussi ce prompt avec un court résumé des nouveaux messages."
+  },
+  "schedules": {
+    "menuLabel": "Planifications",
+    "title": "Tâches planifiées",
+    "description": "Exécute automatiquement un prompt selon une planification cron. Les tâches échues envoient un message à ce bot.",
+    "newTitle": "Nouvelle planification",
+    "namePlaceholder": "Nom de la planification, ex. Briefing du matin",
+    "cronPlaceholder": "Expression cron, ex. 0 9 * * *",
+    "cronHint": "Cron à 5 champs en heure locale : minute heure jour mois jour de semaine",
+    "promptPlaceholder": "Prompt à exécuter selon la planification",
+    "add": "Ajouter la planification",
+    "empty": "Aucune planification pour le moment",
+    "nextRun": "Prochaine exécution : {{time}}",
+    "required": "Veuillez renseigner le nom, l’expression cron et le prompt",
+    "created": "Planification créée",
+    "createFailed": "Échec de la création de la planification",
+    "updateFailed": "Échec de la mise à jour de la planification",
+    "deleted": "Planification supprimée",
+    "deleteFailed": "Échec de la suppression de la planification",
+    "loadFailed": "Échec du chargement des planifications",
+    "delete": "Supprimer la planification",
+    "cron": {
+      "everyMinute": "Chaque minute",
+      "everyMinutes": "Toutes les {{count}} minutes",
+      "hourly": "Chaque heure",
+      "daily": "Tous les jours à {{time}}",
+      "weekdays": "En semaine à {{time}}",
+      "weekly": "Chaque {{day}} à {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "Brouillon d’e-mail prêt",
+    "description": "Relisez ou modifiez ce brouillon. Rien n'est envoyé avant votre approbation.",
+    "toLabel": "À",
+    "ccLabel": "Cc (facultatif)",
+    "subjectLabel": "Objet",
+    "bodyLabel": "Corps",
+    "send": "Envoyer l’e-mail",
+    "discard": "Abandonner",
+    "sentTitle": "E-mail envoyé",
+    "discardedTitle": "Brouillon abandonné",
+    "summary": "À {{to}} · {{subject}}",
+    "noSubject": "(sans objet)",
+    "sentSuccess": "E-mail envoyé",
+    "sendFailed": "Échec de l’envoi de l’e-mail",
+    "discardFailed": "Échec de l’abandon du brouillon",
+    "recipientRequired": "Veuillez saisir un destinataire"
   }
 }

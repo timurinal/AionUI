@@ -5,7 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
-import { Button, Form, Input, InputNumber, Message, Modal, Spin, Switch } from '@arco-design/web-react';
+import { Button, Collapse, Form, Input, InputNumber, Message, Modal, Spin, Switch } from '@arco-design/web-react';
 import { CheckOne, CloseOne } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ type EmailConfigInput = {
   imap: { host: string; port: number; secure: boolean; user: string };
   smtp: { host: string; port: number; secure: boolean; user: string };
   pollIntervalSec: number;
+  triggerPrompt?: string;
 };
 
 type EmailTestResult = {
@@ -53,6 +54,7 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
   const [smtpUser, setSmtpUser] = useState('');
   const [smtpPassword, setSmtpPassword] = useState('');
   const [pollIntervalSec, setPollIntervalSec] = useState<number | undefined>(DEFAULT_POLL_INTERVAL_SEC);
+  const [triggerPrompt, setTriggerPrompt] = useState('');
 
   useEffect(() => {
     if (!visible) return;
@@ -76,6 +78,7 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
       setSmtpUser('');
       setSmtpPassword('');
       setPollIntervalSec(DEFAULT_POLL_INTERVAL_SEC);
+      setTriggerPrompt('');
     };
 
     const loadConfig = async () => {
@@ -94,6 +97,7 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
           setSmtpSecure(Boolean(config.smtp.secure));
           setSmtpUser(config.smtp.user ?? '');
           setPollIntervalSec(config.pollIntervalSec ?? DEFAULT_POLL_INTERVAL_SEC);
+          setTriggerPrompt(config.triggerPrompt ?? '');
           setLastError(config.lastError ?? null);
         }
       } catch (error) {
@@ -149,6 +153,7 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
       imap: { host: hostImap, port: Math.floor(imapPort), secure: imapSecure, user: userImap },
       smtp: { host: hostSmtp, port: Math.floor(smtpPort), secure: smtpSecure, user: userSmtp },
       pollIntervalSec: poll,
+      triggerPrompt: triggerPrompt.trim(),
     };
 
     return {
@@ -172,6 +177,7 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
     smtpSecure,
     smtpUser,
     t,
+    triggerPrompt,
   ]);
 
   const handleTest = useCallback(async () => {
@@ -359,6 +365,21 @@ const BotEmailModal: React.FC<BotEmailModalProps> = ({ visible, botId, onClose }
           <div className='rounded-8px border border-solid border-line bg-fill-1 px-10px py-8px text-12px text-t-secondary leading-relaxed'>
             {t('bots.email.protonNote')}
           </div>
+
+          <Collapse className='mt-12px' bordered={false}>
+            <Collapse.Item name='advanced' header={t('bots.email.advancedLabel')}>
+              <div className='mb-6px text-12px text-t-tertiary'>{t('bots.email.triggerPromptHint')}</div>
+              <Form.Item label={t('bots.email.triggerPromptLabel')}>
+                <Input.TextArea
+                  data-testid='bot-email-trigger-prompt'
+                  value={triggerPrompt}
+                  onChange={setTriggerPrompt}
+                  placeholder={t('bots.email.triggerPromptPlaceholder')}
+                  autoSize={{ minRows: 2, maxRows: 5 }}
+                />
+              </Form.Item>
+            </Collapse.Item>
+          </Collapse>
 
           {testResult ? (
             <div

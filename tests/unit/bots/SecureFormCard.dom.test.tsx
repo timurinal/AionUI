@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { ConfigProvider, Message } from '@arco-design/web-react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import SecureFormCard, { type SecureFormMeta } from '@/renderer/pages/bots/SecureFormCard';
+import SecureFormCard, { type SecureFormMeta } from '@/renderer/pages/bots/components/SecureFormCard';
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),

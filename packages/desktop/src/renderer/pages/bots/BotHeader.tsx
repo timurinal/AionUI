@@ -6,11 +6,11 @@
 
 import type { Bot } from '@/common/types/bot';
 import { Button, Dropdown, Input, Menu } from '@arco-design/web-react';
-import { DeleteOne, EditOne, Mail, MoreOne, PreviewCloseOne, PreviewOpen, Pushpin } from '@icon-park/react';
+import { Calendar, DeleteOne, EditOne, Mail, MoreOne, PreviewCloseOne, PreviewOpen, Pushpin } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import BotStatusChip from './BotStatusChip';
+import BotStatusChip from './components/BotStatusChip';
 
 type BotHeaderProps = {
   bot: Bot;
@@ -20,6 +20,7 @@ type BotHeaderProps = {
   onEdit: () => void;
   onDelete: () => void;
   onConnectEmail: () => void;
+  onOpenSchedules: () => void;
 };
 
 const BotHeader: React.FC<BotHeaderProps> = ({
@@ -30,6 +31,7 @@ const BotHeader: React.FC<BotHeaderProps> = ({
   onEdit,
   onDelete,
   onConnectEmail,
+  onOpenSchedules,
 }) => {
   const { t } = useTranslation();
   const [editingLabel, setEditingLabel] = useState(false);
@@ -66,6 +68,7 @@ const BotHeader: React.FC<BotHeaderProps> = ({
         if (key === 'pin') onTogglePin();
         else if (key === 'hide') onToggleHidden();
         else if (key === 'email') onConnectEmail();
+        else if (key === 'schedules') onOpenSchedules();
         else if (key === 'edit') onEdit();
         else if (key === 'delete') onDelete();
       }}
@@ -86,6 +89,12 @@ const BotHeader: React.FC<BotHeaderProps> = ({
         <div className='flex items-center gap-8px'>
           <Mail theme='outline' size='14' />
           <span>{t('bots.email.menuLabel')}</span>
+        </div>
+      </Menu.Item>
+      <Menu.Item key='schedules'>
+        <div className='flex items-center gap-8px'>
+          <Calendar theme='outline' size='14' />
+          <span>{t('bots.schedules.menuLabel')}</span>
         </div>
       </Menu.Item>
       <Menu.Item key='edit'>

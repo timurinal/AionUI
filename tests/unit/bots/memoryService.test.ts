@@ -15,7 +15,7 @@ import {
   type EmbedFn,
 } from '@process/services/bots/memoryService';
 import { initSchema } from '@process/services/database/schema';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const vectorFor = (text: string): Float32Array => {
   const lower = text.toLowerCase();

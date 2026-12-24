@@ -38,6 +38,7 @@ export type EmailConfigView = {
     vaultItemId?: string;
   };
   pollIntervalSec: number;
+  triggerPrompt?: string;
   lastError?: string;
 };
 
@@ -56,6 +57,7 @@ export type EmailConfigInput = {
     user: string;
   };
   pollIntervalSec: number;
+  triggerPrompt?: string;
 };
 
 export type SetEmailConfigParams = {
@@ -73,6 +75,7 @@ export type EmailManagerDeps = {
   >;
   botManager?: Pick<BotManager, 'appendMessage' | 'list'>;
   onNewMessages?: (botId: string, messages: EmailSummary[]) => void | Promise<void>;
+  sendToBot?: (params: { botId: string; content: string }) => Promise<unknown> | unknown;
   createConnector?: (config: EmailConnectorConfig, deps: EmailConnectorDeps) => EmailConnector;
   createImapClient?: EmailConnectorDeps['createImapClient'];
   createSmtpTransport?: EmailConnectorDeps['createSmtpTransport'];
@@ -139,11 +142,14 @@ const parseStoredConfig = (raw: string): EmailConfigView | null => {
     typeof parsed.pollIntervalSec === 'number' && Number.isFinite(parsed.pollIntervalSec) && parsed.pollIntervalSec > 0
       ? parsed.pollIntervalSec
       : DEFAULT_POLL_INTERVAL_SEC;
+  const triggerPrompt =
+    typeof parsed.triggerPrompt === 'string' && parsed.triggerPrompt.trim() ? parsed.triggerPrompt.trim() : undefined;
   return {
     enabled: parsed.enabled === true,
     imap: imapConfig,
     smtp: smtpConfig,
     pollIntervalSec,
+    ...(triggerPrompt ? { triggerPrompt } : {}),
     ...(typeof parsed.lastError === 'string' && parsed.lastError ? { lastError: parsed.lastError } : {}),
   };
 };
@@ -182,6 +188,31 @@ const formatEmailNote = (messages: EmailSummary[]): string => {
     .join('; ');
   const extra = messages.length > 5 ? `; +${messages.length - 5} more` : '';
   return `New email (${messages.length}): ${subjects}${extra}`;
+};
+
+const MAX_TRIGGER_EMAIL_LINES = 5;
+const MAX_TRIGGER_SNIPPET_LENGTH = 200;
+
+/**
+ * Build the message sent to the bot when new mail arrives and a trigger prompt
+ * is configured: the user's prompt followed by compact summaries of new mail.
+ */
+export const buildEmailTriggerContent = (triggerPrompt: string, messages: EmailSummary[]): string => {
+  const lines = messages.slice(0, MAX_TRIGGER_EMAIL_LINES).map((message, index) => {
+    const from = message.from.replace(/\s+/g, ' ').trim() || '(unknown sender)';
+    const subject = message.subject.replace(/\s+/g, ' ').trim() || '(no subject)';
+    const snippet = message.snippet.replace(/\s+/g, ' ').trim().slice(0, MAX_TRIGGER_SNIPPET_LENGTH);
+    return `${index + 1}. From: ${from} | Subject: ${subject}${snippet ? ` | Snippet: ${snippet}` : ''}`;
+  });
+  const extra =
+    messages.length > MAX_TRIGGER_EMAIL_LINES ? `\n(+${messages.length - MAX_TRIGGER_EMAIL_LINES} more)` : '';
+  return `${triggerPrompt.trim()}\n\nNew emails:\n${lines.join('\n')}${extra}`;
+};
+
+const defaultSendToBot = async (params: { botId: string; content: string }): Promise<unknown> => {
+  const { getBotOrchestrator } = await import('@process/services/bots/botBridge');
+  const orchestrator = await getBotOrchestrator();
+  return await orchestrator.sendMessage(params);
 };
 
 /**
@@ -223,6 +254,17 @@ export function createEmailManager(deps: EmailManagerDeps): EmailManager {
       });
     } catch (error) {
       console.warn('[email-manager] Failed to append new email note:', error);
+      return;
+    }
+    const row = getRow(botId);
+    const stored = row ? parseStoredConfig(row.config) : null;
+    const triggerPrompt = stored?.triggerPrompt?.trim();
+    if (!triggerPrompt) return;
+    try {
+      const send = deps.sendToBot ?? defaultSendToBot;
+      await send({ botId, content: buildEmailTriggerContent(triggerPrompt, messages) });
+    } catch (error) {
+      console.warn('[email-manager] Failed to send new email trigger to bot:', error);
     }
   };
 
@@ -339,6 +381,10 @@ export function createEmailManager(deps: EmailManagerDeps): EmailManager {
     });
 
     const enabled = params.config.enabled ?? true;
+    const triggerPrompt =
+      params.config.triggerPrompt !== undefined
+        ? params.config.triggerPrompt.trim() || undefined
+        : existing?.triggerPrompt;
     const next: EmailConfigView = {
       enabled,
       imap: {
@@ -356,6 +402,7 @@ export function createEmailManager(deps: EmailManagerDeps): EmailManager {
         ...(smtpVaultItemId ? { vaultItemId: smtpVaultItemId } : {}),
       },
       pollIntervalSec: params.config.pollIntervalSec,
+      ...(triggerPrompt ? { triggerPrompt } : {}),
     };
     persistConfig(params.botId, next);
     stopConnector(params.botId);
@@ -474,12 +521,21 @@ export function createEmailManager(deps: EmailManagerDeps): EmailManager {
 let defaultManagerPromise: Promise<EmailManager> | null = null;
 
 async function openDefaultEmailManager(): Promise<EmailManager> {
-  const [{ getBotDatabase, getBotManager }, { getVaultService }] = await Promise.all([
+  const [{ getBotDatabase, getBotManager }, { getVaultService }, { getBotOrchestrator }] = await Promise.all([
     import('@process/services/bots/botManager'),
     import('@process/services/vault/vaultService'),
+    import('@process/services/bots/botBridge'),
   ]);
   const [db, manager, vault] = await Promise.all([getBotDatabase(), getBotManager(), getVaultService()]);
-  return createEmailManager({ db, vault, botManager: manager });
+  return createEmailManager({
+    db,
+    vault,
+    botManager: manager,
+    sendToBot: async ({ botId, content }) => {
+      const orchestrator = await getBotOrchestrator();
+      return await orchestrator.sendMessage({ botId, content });
+    },
+  });
 }
 
 export function getEmailManager(): Promise<EmailManager> {

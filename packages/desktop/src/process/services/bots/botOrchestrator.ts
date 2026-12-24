@@ -95,7 +95,12 @@ export type BotOrchestratorDeps = {
 };
 
 export type BotOrchestrator = {
-  sendMessage: (params: { botId: string; content: string }) => Promise<BotSendMessageResult>;
+  sendMessage: (params: {
+    botId: string;
+    content: string;
+    /** Set to false when the caller already stored the user-role message. */
+    persistUserMessage?: boolean;
+  }) => Promise<BotSendMessageResult>;
 };
 
 type ScheduledTask = {
@@ -204,7 +209,10 @@ export function buildTaskPrompt(
   lines.push('', 'Task:', content);
   lines.push(
     '',
-    `Personal tools (memory_search, email_*, request_credential) are available. You MUST include bot_id: "${bot.id ?? ''}" in every personal tool call.`
+    `Personal tools (memory_search, email_*, request_credential, email_compose_draft, message_bot) are available. You MUST include bot_id: "${bot.id ?? ''}" in every personal tool call.`
+  );
+  lines.push(
+    'For outbound email, prefer email_compose_draft so the user reviews and approves the draft via an action card; never call email_send directly unless the user explicitly asked to send immediately.'
   );
   return lines.join('\n');
 }
@@ -764,10 +772,16 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     });
   };
 
-  const prepareMessage = async (bot: Bot, content: string): Promise<BotSendMessageResult> => {
+  const prepareMessage = async (
+    bot: Bot,
+    content: string,
+    persistUserMessage = true
+  ): Promise<BotSendMessageResult> => {
     const botId = bot.id;
     clearIdleTimer(botId);
-    manager.appendMessage({ botId, role: 'user', content });
+    if (persistUserMessage) {
+      manager.appendMessage({ botId, role: 'user', content });
+    }
     manager.setStatus(botId, 'thinking');
 
     const providers = await loadProviders();
@@ -805,12 +819,12 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     return { ackMessageId: ackMessage.id, taskId: conversationId };
   };
 
-  const sendMessage: BotOrchestrator['sendMessage'] = async ({ botId, content }) => {
+  const sendMessage: BotOrchestrator['sendMessage'] = async ({ botId, content, persistUserMessage = true }) => {
     requireBot(botId);
     const previous = setupChains.get(botId) ?? Promise.resolve();
     const current = previous
       .catch((): void => {})
-      .then((): Promise<BotSendMessageResult> => prepareMessage(requireBot(botId), content));
+      .then((): Promise<BotSendMessageResult> => prepareMessage(requireBot(botId), content, persistUserMessage));
     const tail: Promise<void> = current.then(
       (): void => {},
       (): void => {}

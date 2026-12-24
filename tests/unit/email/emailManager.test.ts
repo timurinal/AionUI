@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ipcBridge } from '@/common';
+import { resolveActionCard } from '@process/services/bots/actionCardService';
 import { createBotManager, type BotManager } from '@process/services/bots/botManager';
 import { initSchema } from '@process/services/database/schema';
 import { createEmailManager, type EmailConfigInput, type EmailManager } from '@process/services/email/emailManager';
@@ -17,7 +18,7 @@ import type {
   EmailVerifyResult,
 } from '@process/services/email/emailConnector';
 import { createVaultService, type VaultCrypto, type VaultService } from '@process/services/vault/vaultService';
-import { TestSqliteDriver } from '../bots/testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const createFakeCrypto = (): VaultCrypto => ({
   isEncryptionAvailable: () => true,
@@ -110,7 +111,10 @@ const createHarness = () => {
   const vault: VaultService = createVaultService(driver, createFakeCrypto());
   const createManager = (
     factory: ReturnType<typeof createConnectorFactory>['factory'],
-    options: { onNewMessages?: (botId: string, messages: EmailSummary[]) => void | Promise<void> } = {}
+    options: {
+      onNewMessages?: (botId: string, messages: EmailSummary[]) => void | Promise<void>;
+      sendToBot?: (params: { botId: string; content: string }) => Promise<unknown> | unknown;
+    } = {}
   ): EmailManager =>
     createEmailManager({
       db: driver,
@@ -118,6 +122,7 @@ const createHarness = () => {
       botManager,
       createConnector: factory,
       ...(options.onNewMessages ? { onNewMessages: options.onNewMessages } : {}),
+      ...(options.sendToBot ? { sendToBot: options.sendToBot } : {}),
       now: () => 1_700_000_000_000,
     });
   return { driver, botManager, vault, createManager };
@@ -308,5 +313,100 @@ describe('emailManager', () => {
     });
     expect(messagesChanged).toHaveBeenCalledWith({ botId: bot.id });
     expect(botManager.list().find((item) => item.id === bot.id)?.last_message_at).toBeTypeOf('number');
+  });
+
+  it('persists triggerPrompt and sends new email summaries to the bot only when configured', async () => {
+    const { botManager, createManager } = createHarness();
+    const bot = botManager.create({ name: 'Inbox bot', emoji: '📬', goal: 'Triage mail' });
+
+    const noTriggerFactory = createConnectorFactory({ pollMessages: [makeSummary(1, 'No trigger')] });
+    const sendWithoutTrigger = vi.fn(async () => ({}));
+    const noTriggerManager = createManager(noTriggerFactory.factory, { sendToBot: sendWithoutTrigger });
+    await noTriggerManager.setEmailConfig({
+      botId: bot.id,
+      config: makeEmailConfig(),
+      imapPassword: 'imap-secret',
+      smtpPassword: 'smtp-secret',
+    });
+    await noTriggerManager.pollOnce(bot.id);
+    expect(sendWithoutTrigger).not.toHaveBeenCalled();
+
+    const triggerFactory = createConnectorFactory({
+      pollMessages: [
+        makeSummary(1, 'Invoice due'),
+        makeSummary(2, 'Weekly report'),
+        makeSummary(3, 'Welcome'),
+        makeSummary(4, 'Fourth'),
+        makeSummary(5, 'Fifth'),
+        makeSummary(6, 'Sixth'),
+      ],
+    });
+    const sendToBot = vi.fn(async () => ({}));
+    const triggerManager = createManager(triggerFactory.factory, { sendToBot });
+    await triggerManager.setEmailConfig({
+      botId: bot.id,
+      config: makeEmailConfig({ triggerPrompt: '  Summarize important new mail  ' }),
+      imapPassword: 'imap-secret',
+      smtpPassword: 'smtp-secret',
+    });
+    expect(triggerManager.getEmailConfig({ botId: bot.id })?.triggerPrompt).toBe('Summarize important new mail');
+
+    await triggerManager.pollOnce(bot.id);
+    expect(sendToBot).toHaveBeenCalledTimes(1);
+    const call = sendToBot.mock.calls[0][0] as { botId: string; content: string };
+    expect(call.botId).toBe(bot.id);
+    expect(call.content).toContain('Summarize important new mail');
+    expect(call.content).toContain('1. From: Alice <alice@example.com> | Subject: Invoice due');
+    expect(call.content).not.toContain('Sixth');
+    expect(call.content).toContain('(+1 more)');
+
+    const notes = botManager.getMessages({ botId: bot.id }).filter((message) => message.role === 'system');
+    expect(notes.some((message) => message.content.startsWith('New email (6):'))).toBe(true);
+  });
+
+  it('resolves an email compose action card through emailManager and the fake connector', async () => {
+    const { botManager, createManager } = createHarness();
+    const bot = botManager.create({ name: 'Mailer', emoji: '📮', goal: 'Handle mail' });
+    const { factory, records } = createConnectorFactory();
+    const manager = createManager(factory);
+    await manager.setEmailConfig({
+      botId: bot.id,
+      config: makeEmailConfig(),
+      imapPassword: 'imap-secret',
+      smtpPassword: 'smtp-secret',
+    });
+
+    const card = botManager.appendMessage({
+      botId: bot.id,
+      role: 'bot',
+      content: 'Email draft',
+      kind: 'action_card',
+      meta: {
+        cardType: 'email_compose',
+        payload: { to: 'dest@example.com', subject: 'Draft', body_text: 'Body' },
+        status: 'pending',
+      },
+    });
+
+    const result = await resolveActionCard(
+      { botManager, emailManager: manager },
+      {
+        messageId: card.id,
+        action: 'send',
+        edited: { subject: 'Edited', cc: 'copy@example.com' },
+      }
+    );
+
+    expect(result).toEqual({ status: 'sent' });
+    expect(records[0].fake.sendEmail).toHaveBeenCalledWith({
+      to: 'dest@example.com',
+      subject: 'Edited',
+      bodyText: 'Body',
+      cc: 'copy@example.com',
+    });
+    expect(botManager.getMessage({ id: card.id })?.meta).toMatchObject({
+      status: 'sent',
+      payload: { to: 'dest@example.com', subject: 'Edited', body_text: 'Body', cc: 'copy@example.com' },
+    });
   });
 });

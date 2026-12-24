@@ -39,3 +39,37 @@ export type BotTask = {
   status: 'queued' | 'running' | 'done' | 'failed';
   created_at: number;
 };
+
+export type BotSchedule = {
+  id: string;
+  bot_id: string;
+  name: string;
+  cron_expr: string;
+  prompt: string;
+  enabled: boolean;
+  last_run_at?: number;
+  next_run_at?: number;
+  created_at: number;
+  updated_at: number;
+};
+
+export type BotActionCardStatus = 'pending' | 'sent' | 'discarded';
+
+export type BotEmailComposePayload = {
+  to: string;
+  subject: string;
+  body_text: string;
+  cc?: string;
+};
+
+export type BotActionCardMeta = {
+  cardType: 'email_compose';
+  payload: BotEmailComposePayload;
+  status: BotActionCardStatus;
+  error?: string;
+};
+
+export type BotActionCardStatusResult = {
+  status: BotActionCardStatus;
+  error?: string;
+};

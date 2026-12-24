@@ -45,7 +45,7 @@ type BotMessageRow = {
   created_at: number;
 };
 
-export type BotMessageKind = 'text' | 'secure_form';
+export type BotMessageKind = 'text' | 'secure_form' | 'action_card';
 
 export type BotMessageMeta = Record<string, unknown>;
 
@@ -97,7 +97,8 @@ const parseMessageMeta = (raw: string | null): BotMessageMeta | undefined => {
 
 function rowToMessage(row: BotMessageRow): BotMessageRecord {
   const meta = parseMessageMeta(row.meta);
-  const kind: BotMessageKind = row.kind === 'secure_form' ? 'secure_form' : 'text';
+  const kind: BotMessageKind =
+    row.kind === 'secure_form' ? 'secure_form' : row.kind === 'action_card' ? 'action_card' : 'text';
   return {
     id: row.id,
     bot_id: row.bot_id,

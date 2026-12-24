@@ -12,7 +12,7 @@ import {
   type VaultCrypto,
   type VaultService,
 } from '@process/services/vault/vaultService';
-import { TestSqliteDriver } from '../bots/testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const encodeCiphertext = (plainText: string): Buffer =>
   Buffer.from(`cipher:${Buffer.from(plainText, 'utf8').toString('base64')}`, 'utf8');

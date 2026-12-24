@@ -5,16 +5,18 @@
  */
 
 import { ipcBridge } from '@/common';
+import { resolveActionCard } from './actionCardService';
 import { getBotDatabase, getBotManager } from './botManager';
 import { createBotOrchestrator, type BotOrchestrator } from './botOrchestrator';
 import { createBotMemoryManager } from './memoryService';
+import { getSchedulerService } from './schedulerService';
 import { submitSecureForm } from './secureFormService';
 import { getEmailManager } from '@process/services/email/emailManager';
 import { getVaultService } from '@process/services/vault/vaultService';
 
 let orchestratorPromise: Promise<BotOrchestrator> | null = null;
 
-function getBotOrchestrator(): Promise<BotOrchestrator> {
+export function getBotOrchestrator(): Promise<BotOrchestrator> {
   if (!orchestratorPromise) {
     orchestratorPromise = Promise.all([getBotManager(), getBotDatabase()])
       .then(([manager, db]) => {
@@ -123,5 +125,30 @@ export function initBotsBridge(): void {
   ipcBridge.bots.setEmailConfig.provider(async (params) => {
     const manager = await getEmailManager();
     return await manager.setEmailConfig(params);
+  });
+
+  ipcBridge.bots.listSchedules.provider(async ({ botId }) => {
+    const scheduler = await getSchedulerService();
+    return scheduler.listSchedules({ botId });
+  });
+
+  ipcBridge.bots.createSchedule.provider(async (params) => {
+    const scheduler = await getSchedulerService();
+    return scheduler.createSchedule(params);
+  });
+
+  ipcBridge.bots.updateSchedule.provider(async (params) => {
+    const scheduler = await getSchedulerService();
+    return scheduler.updateSchedule(params);
+  });
+
+  ipcBridge.bots.deleteSchedule.provider(async ({ id }) => {
+    const scheduler = await getSchedulerService();
+    scheduler.deleteSchedule({ id });
+  });
+
+  ipcBridge.bots.resolveActionCard.provider(async (params) => {
+    const [botManager, emailManager] = await Promise.all([getBotManager(), getEmailManager()]);
+    return await resolveActionCard({ botManager, emailManager }, params);
   });
 }

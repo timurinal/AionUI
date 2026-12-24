@@ -10,7 +10,7 @@ import { useModelProviderList } from '@/renderer/hooks/agent/useModelProviderLis
 import { Button, Form, Input, Message, Modal, Select } from '@arco-design/web-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BOT_EMOJI_PRESETS } from './botPresets';
+import { BOT_EMOJI_PRESETS } from './components/botPresets';
 
 type BotEditModalProps = {
   visible: boolean;

@@ -39,7 +39,8 @@
     "hide": "In Seitenleiste ausblenden",
     "show": "In Seitenleiste anzeigen",
     "hideSuccess": "Bot in Seitenleiste ausgeblendet",
-    "showSuccess": "Bot in Seitenleiste angezeigt"
+    "showSuccess": "Bot in Seitenleiste angezeigt",
+    "messageFrom": "Nachricht von {{name}}"
   },
   "edit": {
     "createTitle": "Neuer Bot",
@@ -114,6 +115,57 @@
     "connected": "Verbunden",
     "failed": "Fehlgeschlagen",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Erweitert",
+    "triggerPromptLabel": "E-Mail-Auslöser-Prompt",
+    "triggerPromptPlaceholder": "Wenn neue E-Mails eintreffen, bitte den Bot...",
+    "triggerPromptHint": "Optional. Bei neuen E-Mails erhält der Bot diesen Prompt zusammen mit einer kurzen Zusammenfassung."
+  },
+  "schedules": {
+    "menuLabel": "Zeitpläne",
+    "title": "Geplante Aufgaben",
+    "description": "Führt einen Prompt automatisch nach einem Cron-Zeitplan aus. Fällige Aufgaben senden dieser Bot eine Nachricht.",
+    "newTitle": "Neuer Zeitplan",
+    "namePlaceholder": "Name des Zeitplans, z. B. Morgenbericht",
+    "cronPlaceholder": "Cron-Ausdruck, z. B. 0 9 * * *",
+    "cronHint": "5-stelliges Cron in lokaler Zeit: Minute Stunde Tag Monat Wochentag",
+    "promptPlaceholder": "Prompt, der nach Zeitplan ausgeführt wird",
+    "add": "Zeitplan hinzufügen",
+    "empty": "Noch keine Zeitpläne",
+    "nextRun": "Nächste Ausführung: {{time}}",
+    "required": "Bitte Name, Cron-Ausdruck und Prompt ausfüllen",
+    "created": "Zeitplan erstellt",
+    "createFailed": "Zeitplan konnte nicht erstellt werden",
+    "updateFailed": "Zeitplan konnte nicht aktualisiert werden",
+    "deleted": "Zeitplan gelöscht",
+    "deleteFailed": "Zeitplan konnte nicht gelöscht werden",
+    "loadFailed": "Zeitpläne konnten nicht geladen werden",
+    "delete": "Zeitplan löschen",
+    "cron": {
+      "everyMinute": "Jede Minute",
+      "everyMinutes": "Alle {{count}} Minuten",
+      "hourly": "Jede Stunde",
+      "daily": "Täglich um {{time}}",
+      "weekdays": "Werktags um {{time}}",
+      "weekly": "Jeden {{day}} um {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "E-Mail-Entwurf bereit",
+    "description": "Prüfen oder bearbeiten Sie diesen Entwurf. Es wird erst gesendet, wenn Sie zustimmen.",
+    "toLabel": "An",
+    "ccLabel": "Cc (optional)",
+    "subjectLabel": "Betreff",
+    "bodyLabel": "Text",
+    "send": "E-Mail senden",
+    "discard": "Verwerfen",
+    "sentTitle": "E-Mail gesendet",
+    "discardedTitle": "Entwurf verworfen",
+    "summary": "An {{to}} · {{subject}}",
+    "noSubject": "(kein Betreff)",
+    "sentSuccess": "E-Mail gesendet",
+    "sendFailed": "E-Mail konnte nicht gesendet werden",
+    "discardFailed": "Entwurf konnte nicht verworfen werden",
+    "recipientRequired": "Bitte Empfänger eingeben"
   }
 }

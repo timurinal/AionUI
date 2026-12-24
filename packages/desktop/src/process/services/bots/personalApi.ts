@@ -6,6 +6,7 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import type { BotActionCardMeta, BotEmailComposePayload } from '@/common/types/bot';
 import type { EmailMessageDetail, EmailSummary } from '@process/services/email/emailConnector';
 
 const DEFAULT_HOST = '127.0.0.1';
@@ -15,6 +16,7 @@ const MAX_MEMORY_LIMIT = 50;
 const DEFAULT_EMAIL_LIST_LIMIT = 10;
 const MAX_EMAIL_LIST_LIMIT = 50;
 export const MAX_PERSONAL_API_EMAIL_BODY = 4000;
+export const MAX_BOT_CHAIN_DEPTH = 3;
 
 export type PersonalApiMemory = {
   recallMemories: (
@@ -44,6 +46,19 @@ export type PersonalApiCredentials = {
   }) => Promise<{ status: 'stored' | 'form_posted' | 'denied' }> | { status: 'stored' | 'form_posted' | 'denied' };
 };
 
+export type PersonalApiBots = {
+  findBotById: (botId: string) => { id: string; name: string } | null;
+  findBotByName: (name: string) => { id: string; name: string } | null;
+  appendMessage: (params: {
+    botId: string;
+    role: 'user' | 'bot' | 'system';
+    content: string;
+    kind?: 'text' | 'secure_form' | 'action_card';
+    meta?: Record<string, unknown>;
+  }) => { id: string };
+  enqueueMessage: (params: { botId: string; content: string }) => Promise<unknown> | unknown;
+};
+
 export type PersonalApiDeps = {
   token?: string;
   host?: string;
@@ -51,6 +66,7 @@ export type PersonalApiDeps = {
   memory?: PersonalApiMemory;
   email?: PersonalApiEmail;
   credentials?: PersonalApiCredentials;
+  bots?: PersonalApiBots;
   logger?: Pick<Console, 'warn' | 'error'>;
 };
 
@@ -222,6 +238,38 @@ const createDefaultCredentials = async (): Promise<PersonalApiCredentials> => {
   };
 };
 
+const createDefaultBots = async (): Promise<PersonalApiBots> => {
+  const [{ getBotManager }, { getBotOrchestrator }] = await Promise.all([
+    import('./botManager'),
+    import('./botBridge'),
+  ]);
+  const manager = await getBotManager();
+  return {
+    findBotById: (botId) => {
+      const bot = manager.list().find((item) => item.id === botId);
+      return bot ? { id: bot.id, name: bot.name } : null;
+    },
+    findBotByName: (name) => {
+      const needle = name.trim().toLowerCase();
+      if (!needle) return null;
+      const bot = manager.list().find((item) => item.name.trim().toLowerCase() === needle);
+      return bot ? { id: bot.id, name: bot.name } : null;
+    },
+    appendMessage: (params) =>
+      manager.appendMessage({
+        botId: params.botId,
+        role: params.role,
+        content: params.content,
+        ...(params.kind !== undefined ? { kind: params.kind } : {}),
+        ...(params.meta !== undefined ? { meta: params.meta } : {}),
+      }),
+    enqueueMessage: async ({ botId, content }) => {
+      const orchestrator = await getBotOrchestrator();
+      return await orchestrator.sendMessage({ botId, content, persistUserMessage: false });
+    },
+  };
+};
+
 const createRequestHandler = (params: {
   token: string;
   deps: PersonalApiDeps;
@@ -231,6 +279,19 @@ const createRequestHandler = (params: {
   let memoryService: Promise<PersonalApiMemory> | null = null;
   let emailService: Promise<PersonalApiEmail> | null = null;
   let credentialService: Promise<PersonalApiCredentials> | null = null;
+  let botsService: Promise<PersonalApiBots> | null = null;
+  // Track per-bot bot-to-bot chain depth with a TTL so later unrelated messages reset the counter.
+  const chainDepths = new Map<string, { depth: number; at: number }>();
+  const CHAIN_DEPTH_TTL_MS = 5 * 60_000;
+  const readChainDepth = (botId: string): number => {
+    const entry = chainDepths.get(botId);
+    if (!entry) return 0;
+    if (Date.now() - entry.at > CHAIN_DEPTH_TTL_MS) {
+      chainDepths.delete(botId);
+      return 0;
+    }
+    return entry.depth;
+  };
 
   const getMemory = (): Promise<PersonalApiMemory> => {
     if (deps.memory) return Promise.resolve(deps.memory);
@@ -263,6 +324,17 @@ const createRequestHandler = (params: {
       });
     }
     return credentialService;
+  };
+
+  const getBots = (): Promise<PersonalApiBots> => {
+    if (deps.bots) return Promise.resolve(deps.bots);
+    if (!botsService) {
+      botsService = createDefaultBots().catch((error: unknown) => {
+        botsService = null;
+        throw error;
+      });
+    }
+    return botsService;
   };
 
   const handleMemorySearch = async (body: Record<string, unknown>): Promise<unknown> => {
@@ -328,12 +400,73 @@ const createRequestHandler = (params: {
     return { status };
   };
 
+  const handleBotMessage = async (body: Record<string, unknown>): Promise<unknown> => {
+    const botId = readBotId(body);
+    const toBotName = readRequiredString(body, 'to_bot_name', 'to_bot_name').trim();
+    const message = readRequiredString(body, 'message', 'message').trim();
+    const bots = await getBots();
+    const source = bots.findBotById(botId);
+    if (!source) {
+      throw new PersonalApiError(400, `Bot not found: ${botId}`);
+    }
+    const target = bots.findBotByName(toBotName);
+    if (!target) {
+      throw new PersonalApiError(404, `Bot not found: ${toBotName}`);
+    }
+    if (target.id === source.id) {
+      throw new PersonalApiError(400, 'A bot cannot message itself');
+    }
+    const nextDepth = readChainDepth(source.id) + 1;
+    if (nextDepth > MAX_BOT_CHAIN_DEPTH) {
+      throw new PersonalApiError(400, `Bot message chain depth exceeded (max ${MAX_BOT_CHAIN_DEPTH})`);
+    }
+    const content = `Message from ${source.name}: ${message}`;
+    bots.appendMessage({ botId: target.id, role: 'user', content, kind: 'text' });
+    chainDepths.set(target.id, { depth: nextDepth, at: Date.now() });
+    await bots.enqueueMessage({ botId: target.id, content });
+    return { status: 'sent', targetBot: target.name };
+  };
+
+  const handleEmailComposeDraft = async (body: Record<string, unknown>): Promise<unknown> => {
+    const botId = readBotId(body);
+    const to = readRequiredString(body, 'to', 'to').trim();
+    const subject = typeof body.subject === 'string' ? body.subject : '';
+    const bodyText = typeof body.body_text === 'string' ? body.body_text : '';
+    const cc = readOptionalString(body, 'cc');
+    const bots = await getBots();
+    const bot = bots.findBotById(botId);
+    if (!bot) {
+      throw new PersonalApiError(400, `Bot not found: ${botId}`);
+    }
+    const payload: BotEmailComposePayload = {
+      to,
+      subject,
+      body_text: bodyText,
+      ...(cc !== undefined && cc.trim() ? { cc: cc.trim() } : {}),
+    };
+    const meta: BotActionCardMeta = {
+      cardType: 'email_compose',
+      payload,
+      status: 'pending',
+    };
+    bots.appendMessage({
+      botId,
+      role: 'bot',
+      content: `Email draft to ${to}: ${subject || '(no subject)'}`,
+      kind: 'action_card',
+      meta: { ...meta, payload: { ...payload } },
+    });
+    return { status: 'card_posted' };
+  };
+
   const handleAction = async (body: Record<string, unknown>): Promise<unknown> => {
     const action = body.action;
     if (action === 'email.list') return await handleEmailList(body);
     if (action === 'email.read') return await handleEmailRead(body);
     if (action === 'email.send') return await handleEmailSend(body);
+    if (action === 'email.compose_draft') return await handleEmailComposeDraft(body);
     if (action === 'credential.request') return await handleCredentialRequest(body);
+    if (action === 'bot.message') return await handleBotMessage(body);
     throw new PersonalApiError(400, 'Unknown action');
   };
 

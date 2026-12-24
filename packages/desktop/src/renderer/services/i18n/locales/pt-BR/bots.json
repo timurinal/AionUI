@@ -39,7 +39,8 @@
     "hide": "Ocultar da barra lateral",
     "show": "Mostrar na barra lateral",
     "hideSuccess": "Bot ocultado da barra lateral",
-    "showSuccess": "Bot exibido na barra lateral"
+    "showSuccess": "Bot exibido na barra lateral",
+    "messageFrom": "Mensagem de {{name}}"
   },
   "edit": {
     "createTitle": "Novo bot",
@@ -114,6 +115,57 @@
     "connected": "Conectado",
     "failed": "Falhou",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Avançado",
+    "triggerPromptLabel": "Prompt de gatilho de e-mail",
+    "triggerPromptPlaceholder": "Quando chegar um novo e-mail, peça ao bot para...",
+    "triggerPromptHint": "Opcional. Quando chega um novo e-mail, o bot também recebe este prompt com um breve resumo das novas mensagens."
+  },
+  "schedules": {
+    "menuLabel": "Agendamentos",
+    "title": "Tarefas agendadas",
+    "description": "Execute um prompt automaticamente em um agendamento cron. Tarefas vencidas enviam uma mensagem para este bot.",
+    "newTitle": "Novo agendamento",
+    "namePlaceholder": "Nome do agendamento, ex. Resumo matinal",
+    "cronPlaceholder": "Expressão cron, ex. 0 9 * * *",
+    "cronHint": "Cron de 5 campos no horário local: minuto hora dia mês dia da semana",
+    "promptPlaceholder": "Prompt a ser executado no agendamento",
+    "add": "Adicionar agendamento",
+    "empty": "Nenhum agendamento ainda",
+    "nextRun": "Próxima execução: {{time}}",
+    "required": "Preencha o nome, a expressão cron e o prompt",
+    "created": "Agendamento criado",
+    "createFailed": "Falha ao criar agendamento",
+    "updateFailed": "Falha ao atualizar agendamento",
+    "deleted": "Agendamento excluído",
+    "deleteFailed": "Falha ao excluir agendamento",
+    "loadFailed": "Falha ao carregar agendamentos",
+    "delete": "Excluir agendamento",
+    "cron": {
+      "everyMinute": "A cada minuto",
+      "everyMinutes": "A cada {{count}} minutos",
+      "hourly": "A cada hora",
+      "daily": "Todos os dias às {{time}}",
+      "weekdays": "Dias úteis às {{time}}",
+      "weekly": "Toda {{day}} às {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "Rascunho de e-mail pronto",
+    "description": "Revise ou edite este rascunho. Nada será enviado até você aprovar.",
+    "toLabel": "Para",
+    "ccLabel": "Cc (opcional)",
+    "subjectLabel": "Assunto",
+    "bodyLabel": "Corpo",
+    "send": "Enviar e-mail",
+    "discard": "Descartar",
+    "sentTitle": "E-mail enviado",
+    "discardedTitle": "Rascunho descartado",
+    "summary": "Para {{to}} · {{subject}}",
+    "noSubject": "(sem assunto)",
+    "sentSuccess": "E-mail enviado",
+    "sendFailed": "Falha ao enviar e-mail",
+    "discardFailed": "Falha ao descartar rascunho",
+    "recipientRequired": "Informe um destinatário"
   }
 }

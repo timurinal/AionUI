@@ -39,7 +39,8 @@
     "hide": "從側邊欄隱藏",
     "show": "在側邊欄顯示",
     "hideSuccess": "已從側邊欄隱藏",
-    "showSuccess": "已在側邊欄顯示"
+    "showSuccess": "已在側邊欄顯示",
+    "messageFrom": "來自 {{name}} 的訊息"
   },
   "edit": {
     "createTitle": "新增機器人",
@@ -114,6 +115,57 @@
     "connected": "已連線",
     "failed": "失敗",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "進階",
+    "triggerPromptLabel": "郵件觸發提示詞",
+    "triggerPromptPlaceholder": "收到新郵件時，請 Bot...",
+    "triggerPromptHint": "選填。收到新郵件時，Bot 會同時收到此提示詞與新郵件摘要。"
+  },
+  "schedules": {
+    "menuLabel": "排程任務",
+    "title": "排程任務",
+    "description": "依 cron 排程自動執行提示詞。到期任務會向此 Bot 傳送訊息。",
+    "newTitle": "新增排程",
+    "namePlaceholder": "排程名稱，例如 晨間簡報",
+    "cronPlaceholder": "Cron 表達式，例如 0 9 * * *",
+    "cronHint": "本地時間 5 段 cron：分 時 日 月 週",
+    "promptPlaceholder": "到期時執行的提示詞",
+    "add": "新增排程",
+    "empty": "尚無排程",
+    "nextRun": "下次執行：{{time}}",
+    "required": "請填寫名稱、Cron 表達式與提示詞",
+    "created": "排程已建立",
+    "createFailed": "建立排程失敗",
+    "updateFailed": "更新排程失敗",
+    "deleted": "排程已刪除",
+    "deleteFailed": "刪除排程失敗",
+    "loadFailed": "載入排程失敗",
+    "delete": "刪除排程",
+    "cron": {
+      "everyMinute": "每分鐘",
+      "everyMinutes": "每 {{count}} 分鐘",
+      "hourly": "每小時",
+      "daily": "每天 {{time}}",
+      "weekdays": "工作日 {{time}}",
+      "weekly": "每週{{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "郵件草稿待確認",
+    "description": "檢查或編輯此草稿。只有在你核准後才會傳送。",
+    "toLabel": "收件人",
+    "ccLabel": "副本（選填）",
+    "subjectLabel": "主旨",
+    "bodyLabel": "內文",
+    "send": "傳送郵件",
+    "discard": "捨棄",
+    "sentTitle": "郵件已傳送",
+    "discardedTitle": "草稿已捨棄",
+    "summary": "收件人 {{to}} · {{subject}}",
+    "noSubject": "（無主旨）",
+    "sentSuccess": "郵件已傳送",
+    "sendFailed": "傳送郵件失敗",
+    "discardFailed": "捨棄草稿失敗",
+    "recipientRequired": "請輸入收件人"
   }
 }

@@ -10,6 +10,7 @@ import {
   MAX_PERSONAL_API_EMAIL_BODY,
   startPersonalApi,
   stopPersonalApi,
+  type PersonalApiBots,
   type PersonalApiCredentials,
   type PersonalApiDeps,
   type PersonalApiEmail,
@@ -20,7 +21,7 @@ import { requestCredential, submitSecureForm } from '@process/services/bots/secu
 import { initSchema } from '@process/services/database/schema';
 import type { EmailSummary } from '@process/services/email/emailConnector';
 import { createVaultService, type VaultCrypto, type VaultService } from '@process/services/vault/vaultService';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const createFakeCrypto = (): VaultCrypto => ({
   isEncryptionAvailable: () => true,
@@ -309,5 +310,137 @@ describe('personalApi', () => {
     );
     expect(deniedAgain.body).toEqual({ status: 'form_posted' });
     expect(manager.getMessages({ botId: bot.id })).toHaveLength(3);
+  });
+
+  it('routes bot.message with case-insensitive lookup, validation and chain depth limits', async () => {
+    const roster = [
+      { id: 'bot-a', name: 'Alpha' },
+      { id: 'bot-b', name: 'Beta' },
+      { id: 'bot-c', name: 'Gamma' },
+      { id: 'bot-d', name: 'Delta' },
+    ];
+    const appendMessage = vi.fn(() => ({ id: 'message-1' }));
+    const enqueueMessage = vi.fn(async () => ({}));
+    const bots: PersonalApiBots = {
+      findBotById: (botId) => roster.find((item) => item.id === botId) ?? null,
+      findBotByName: (name) => {
+        const needle = name.trim().toLowerCase();
+        return roster.find((item) => item.name.toLowerCase() === needle) ?? null;
+      },
+      appendMessage: appendMessage as PersonalApiBots['appendMessage'],
+      enqueueMessage: enqueueMessage as PersonalApiBots['enqueueMessage'],
+    };
+    const handle = await startApi({ bots });
+    const headers = authHeaders(handle.token);
+
+    const missing = await postJson(handle.url, { action: 'bot.message', bot_id: 'bot-a' }, headers);
+    expect(missing.status).toBe(400);
+
+    const unknownTarget = await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-a', to_bot_name: 'Nobody', message: 'Hi' },
+      headers
+    );
+    expect(unknownTarget.status).toBe(404);
+
+    const self = await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-a', to_bot_name: 'alpha', message: 'Hi' },
+      headers
+    );
+    expect(self.status).toBe(400);
+
+    const ok = await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-a', to_bot_name: 'beta', message: 'Please review PR 12' },
+      headers
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ status: 'sent', targetBot: 'Beta' });
+    expect(appendMessage).toHaveBeenCalledWith({
+      botId: 'bot-b',
+      role: 'user',
+      content: 'Message from Alpha: Please review PR 12',
+      kind: 'text',
+    });
+    expect(enqueueMessage).toHaveBeenCalledWith({
+      botId: 'bot-b',
+      content: 'Message from Alpha: Please review PR 12',
+    });
+
+    // Build a chain Alpha -> Beta -> Gamma -> Delta, then Delta -> Alpha must be rejected.
+    await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-b', to_bot_name: 'Gamma', message: 'Next' },
+      headers
+    );
+    await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-c', to_bot_name: 'Delta', message: 'Next' },
+      headers
+    );
+    const tooDeep = await postJson(
+      handle.url,
+      { action: 'bot.message', bot_id: 'bot-d', to_bot_name: 'Alpha', message: 'Loop' },
+      headers
+    );
+    expect(tooDeep.status).toBe(400);
+    expect(String((tooDeep.body as Record<string, unknown>).error)).toMatch(/chain depth/i);
+  });
+
+  it('posts email compose draft action cards without sending email', async () => {
+    const bots: PersonalApiBots = {
+      findBotById: (botId) => (botId === 'bot-1' ? { id: 'bot-1', name: 'Mailer' } : null),
+      findBotByName: () => null,
+      appendMessage: vi.fn(() => ({ id: 'message-1' })) as unknown as PersonalApiBots['appendMessage'],
+      enqueueMessage: vi.fn(async () => ({})) as PersonalApiBots['enqueueMessage'],
+    };
+    const handle = await startApi({ bots });
+    const headers = authHeaders(handle.token);
+
+    const missingTo = await postJson(
+      handle.url,
+      { action: 'email.compose_draft', bot_id: 'bot-1', subject: 'Hello', body_text: 'Body' },
+      headers
+    );
+    expect(missingTo.status).toBe(400);
+
+    const unknownBot = await postJson(
+      handle.url,
+      { action: 'email.compose_draft', bot_id: 'missing', to: 'a@example.com', subject: 'Hi', body_text: 'Body' },
+      headers
+    );
+    expect(unknownBot.status).toBe(400);
+
+    const created = await postJson(
+      handle.url,
+      {
+        action: 'email.compose_draft',
+        bot_id: 'bot-1',
+        to: 'dest@example.com',
+        subject: 'Draft subject',
+        body_text: 'Draft body',
+        cc: 'copy@example.com',
+      },
+      headers
+    );
+    expect(created.status).toBe(200);
+    expect(created.body).toEqual({ status: 'card_posted' });
+    expect(bots.appendMessage).toHaveBeenCalledWith({
+      botId: 'bot-1',
+      role: 'bot',
+      content: 'Email draft to dest@example.com: Draft subject',
+      kind: 'action_card',
+      meta: {
+        cardType: 'email_compose',
+        payload: {
+          to: 'dest@example.com',
+          subject: 'Draft subject',
+          body_text: 'Draft body',
+          cc: 'copy@example.com',
+        },
+        status: 'pending',
+      },
+    });
   });
 });

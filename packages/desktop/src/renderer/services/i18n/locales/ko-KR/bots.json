@@ -39,7 +39,8 @@
     "hide": "사이드바에서 숨기기",
     "show": "사이드바에 표시",
     "hideSuccess": "사이드바에서 봇을 숨겼습니다",
-    "showSuccess": "사이드바에 봇을 표시했습니다"
+    "showSuccess": "사이드바에 봇을 표시했습니다",
+    "messageFrom": "{{name}}님의 메시지"
   },
   "edit": {
     "createTitle": "새 봇",
@@ -114,6 +115,57 @@
     "connected": "연결됨",
     "failed": "실패",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "고급",
+    "triggerPromptLabel": "이메일 트리거 프롬프트",
+    "triggerPromptPlaceholder": "새 메일이 오면 봇에게...",
+    "triggerPromptHint": "선택 사항. 새 메일이 도착하면 봇이 이 프롬프트와 새 메일 요약을 함께 받습니다."
+  },
+  "schedules": {
+    "menuLabel": "일정",
+    "title": "예약 작업",
+    "description": "cron 일정에 따라 프롬프트를 자동 실행합니다. 실행 시각이 되면 이 봇에게 메시지를 보냅니다.",
+    "newTitle": "새 일정",
+    "namePlaceholder": "일정 이름 (예: 아침 브리핑)",
+    "cronPlaceholder": "Cron 표현식 (예: 0 9 * * *)",
+    "cronHint": "로컬 시간 기준 5필드 cron: 분 시 일 월 요일",
+    "promptPlaceholder": "예약 시 실행할 프롬프트",
+    "add": "일정 추가",
+    "empty": "아직 일정이 없습니다",
+    "nextRun": "다음 실행: {{time}}",
+    "required": "이름, cron 표현식, 프롬프트를 입력하세요",
+    "created": "일정이 생성되었습니다",
+    "createFailed": "일정 생성 실패",
+    "updateFailed": "일정 업데이트 실패",
+    "deleted": "일정이 삭제되었습니다",
+    "deleteFailed": "일정 삭제 실패",
+    "loadFailed": "일정을 불러오지 못했습니다",
+    "delete": "일정 삭제",
+    "cron": {
+      "everyMinute": "매분",
+      "everyMinutes": "{{count}}분마다",
+      "hourly": "매시간",
+      "daily": "매일 {{time}}",
+      "weekdays": "평일 {{time}}",
+      "weekly": "매주 {{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "이메일 초안 준비 완료",
+    "description": "초안을 검토하거나 편집하세요. 승인하기 전에는 전송되지 않습니다.",
+    "toLabel": "받는 사람",
+    "ccLabel": "참조 (선택)",
+    "subjectLabel": "제목",
+    "bodyLabel": "본문",
+    "send": "이메일 보내기",
+    "discard": "삭제",
+    "sentTitle": "이메일 전송 완료",
+    "discardedTitle": "초안 삭제됨",
+    "summary": "받는 사람 {{to}} · {{subject}}",
+    "noSubject": "(제목 없음)",
+    "sentSuccess": "이메일을 보냈습니다",
+    "sendFailed": "이메일 전송 실패",
+    "discardFailed": "초안 삭제 실패",
+    "recipientRequired": "받는 사람을 입력하세요"
   }
 }

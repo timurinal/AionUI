@@ -39,7 +39,8 @@
     "hide": "Ocultar de la barra lateral",
     "show": "Mostrar en la barra lateral",
     "hideSuccess": "Bot ocultado de la barra lateral",
-    "showSuccess": "Bot mostrado en la barra lateral"
+    "showSuccess": "Bot mostrado en la barra lateral",
+    "messageFrom": "Mensaje de {{name}}"
   },
   "edit": {
     "createTitle": "Nuevo bot",
@@ -114,6 +115,57 @@
     "connected": "Conectado",
     "failed": "Error",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Avanzado",
+    "triggerPromptLabel": "Prompt de activación por correo",
+    "triggerPromptPlaceholder": "Cuando llegue correo nuevo, pide al bot que...",
+    "triggerPromptHint": "Opcional. Cuando llega correo nuevo, el bot también recibe este prompt con un breve resumen de los mensajes nuevos."
+  },
+  "schedules": {
+    "menuLabel": "Programaciones",
+    "title": "Tareas programadas",
+    "description": "Ejecuta un prompt automáticamente según una programación cron. Las tareas vencidas envían un mensaje a este bot.",
+    "newTitle": "Nueva programación",
+    "namePlaceholder": "Nombre de la programación, p. ej. Resumen matutino",
+    "cronPlaceholder": "Expresión cron, p. ej. 0 9 * * *",
+    "cronHint": "Cron de 5 campos en hora local: minuto hora día mes día de la semana",
+    "promptPlaceholder": "Prompt que se ejecutará según la programación",
+    "add": "Añadir programación",
+    "empty": "Aún no hay programaciones",
+    "nextRun": "Próxima ejecución: {{time}}",
+    "required": "Rellena el nombre, la expresión cron y el prompt",
+    "created": "Programación creada",
+    "createFailed": "No se pudo crear la programación",
+    "updateFailed": "No se pudo actualizar la programación",
+    "deleted": "Programación eliminada",
+    "deleteFailed": "No se pudo eliminar la programación",
+    "loadFailed": "No se pudieron cargar las programaciones",
+    "delete": "Eliminar programación",
+    "cron": {
+      "everyMinute": "Cada minuto",
+      "everyMinutes": "Cada {{count}} minutos",
+      "hourly": "Cada hora",
+      "daily": "Todos los días a las {{time}}",
+      "weekdays": "Días laborables a las {{time}}",
+      "weekly": "Cada {{day}} a las {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "Borrador de correo listo",
+    "description": "Revisa o edita este borrador. No se enviará nada hasta que lo apruebes.",
+    "toLabel": "Para",
+    "ccLabel": "Cc (opcional)",
+    "subjectLabel": "Asunto",
+    "bodyLabel": "Cuerpo",
+    "send": "Enviar correo",
+    "discard": "Descartar",
+    "sentTitle": "Correo enviado",
+    "discardedTitle": "Borrador descartado",
+    "summary": "Para {{to}} · {{subject}}",
+    "noSubject": "(sin asunto)",
+    "sentSuccess": "Correo enviado",
+    "sendFailed": "No se pudo enviar el correo",
+    "discardFailed": "No se pudo descartar el borrador",
+    "recipientRequired": "Introduce un destinatario"
   }
 }

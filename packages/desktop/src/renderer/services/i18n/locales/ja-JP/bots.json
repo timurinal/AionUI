@@ -39,7 +39,8 @@
     "hide": "サイドバーから隠す",
     "show": "サイドバーに表示",
     "hideSuccess": "ボットをサイドバーから隠しました",
-    "showSuccess": "ボットをサイドバーに表示しました"
+    "showSuccess": "ボットをサイドバーに表示しました",
+    "messageFrom": "{{name}} からのメッセージ"
   },
   "edit": {
     "createTitle": "新しいボット",
@@ -114,6 +115,57 @@
     "connected": "接続済み",
     "failed": "失敗",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "詳細設定",
+    "triggerPromptLabel": "メール受信時のトリガープロンプト",
+    "triggerPromptPlaceholder": "新着メールが届いたらボットに…",
+    "triggerPromptHint": "任意。新着メールが届くと、ボットはこのプロンプトと新着メールの概要を受け取ります。"
+  },
+  "schedules": {
+    "menuLabel": "スケジュール",
+    "title": "スケジュールタスク",
+    "description": "cron スケジュールでプロンプトを自動実行します。期限が来たタスクはこのボットにメッセージを送ります。",
+    "newTitle": "新しいスケジュール",
+    "namePlaceholder": "スケジュール名（例：朝のブリーフィング）",
+    "cronPlaceholder": "cron 式（例：0 9 * * *）",
+    "cronHint": "ローカル時間の 5 項目 cron：分 時 日 月 曜日",
+    "promptPlaceholder": "スケジュールで実行するプロンプト",
+    "add": "スケジュールを追加",
+    "empty": "スケジュールはまだありません",
+    "nextRun": "次回実行：{{time}}",
+    "required": "名前、cron 式、プロンプトを入力してください",
+    "created": "スケジュールを作成しました",
+    "createFailed": "スケジュールの作成に失敗しました",
+    "updateFailed": "スケジュールの更新に失敗しました",
+    "deleted": "スケジュールを削除しました",
+    "deleteFailed": "スケジュールの削除に失敗しました",
+    "loadFailed": "スケジュールの読み込みに失敗しました",
+    "delete": "スケジュールを削除",
+    "cron": {
+      "everyMinute": "毎分",
+      "everyMinutes": "{{count}} 分ごと",
+      "hourly": "毎時",
+      "daily": "毎日 {{time}}",
+      "weekdays": "平日 {{time}}",
+      "weekly": "毎週{{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "メールの下書きが準備できました",
+    "description": "下書きを確認または編集してください。承認するまで送信されません。",
+    "toLabel": "宛先",
+    "ccLabel": "Cc（任意）",
+    "subjectLabel": "件名",
+    "bodyLabel": "本文",
+    "send": "メールを送信",
+    "discard": "破棄",
+    "sentTitle": "メールを送信しました",
+    "discardedTitle": "下書きを破棄しました",
+    "summary": "宛先 {{to}} · {{subject}}",
+    "noSubject": "（件名なし）",
+    "sentSuccess": "メールを送信しました",
+    "sendFailed": "メールの送信に失敗しました",
+    "discardFailed": "下書きの破棄に失敗しました",
+    "recipientRequired": "宛先を入力してください"
   }
 }

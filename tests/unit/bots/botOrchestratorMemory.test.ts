@@ -21,7 +21,7 @@ import {
 } from '@process/services/bots/botOrchestrator';
 import { createBotMemoryManager, type BotMemoryManager } from '@process/services/bots/memoryService';
 import { initSchema } from '@process/services/database/schema';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const createProvider = (): IProvider => ({
   id: 'provider-1',

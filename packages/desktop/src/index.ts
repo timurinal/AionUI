@@ -887,6 +887,19 @@ const handleAppReady = async (): Promise<void> => {
     console.warn('[Email] Failed to start email polling:', error);
   }
 
+  try {
+    const { startSchedules } = await import('./process/services/bots/schedulerService');
+    await startSchedules();
+    mark('scheduler');
+    app.once('will-quit', () => {
+      void import('./process/services/bots/schedulerService').then(({ stopSchedules }) => {
+        stopSchedules();
+      });
+    });
+  } catch (error) {
+    console.warn('[Scheduler] Failed to start bot scheduler:', error);
+  }
+
   // One-shot backend migrations are deferred until after the renderer finishes
   // loading. Some migration steps (ConfigStorage.get, ipcBridge.listProviders)
   // route through the renderer via BroadcastChannel; running them here would

@@ -7,7 +7,7 @@
 import { ipcBridge } from '@/common';
 import type { Bot } from '@/common/types/bot';
 import BotEditModal from '@renderer/pages/bots/BotEditModal';
-import { getBotStatusMeta, sortBotsForSider } from '@renderer/pages/bots/botPresets';
+import { getBotStatusMeta, sortBotsForSider } from '@renderer/pages/bots/components/botPresets';
 import { useBotList } from '@renderer/pages/bots/hooks/useBotList';
 import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { cleanupSiderTooltips } from '@renderer/utils/ui/siderTooltip';

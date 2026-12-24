@@ -39,7 +39,8 @@
     "hide": "从侧边栏隐藏",
     "show": "在侧边栏显示",
     "hideSuccess": "已从侧边栏隐藏",
-    "showSuccess": "已在侧边栏显示"
+    "showSuccess": "已在侧边栏显示",
+    "messageFrom": "来自 {{name}} 的消息"
   },
   "edit": {
     "createTitle": "新建机器人",
@@ -114,6 +115,57 @@
     "connected": "已连接",
     "failed": "失败",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "高级",
+    "triggerPromptLabel": "邮件触发提示词",
+    "triggerPromptPlaceholder": "收到新邮件时，让 Bot...",
+    "triggerPromptHint": "可选。收到新邮件时，Bot 会同时收到此提示词和新邮件摘要。"
+  },
+  "schedules": {
+    "menuLabel": "定时任务",
+    "title": "定时任务",
+    "description": "按 cron 计划自动运行提示词。到期任务会向此 Bot 发送一条消息。",
+    "newTitle": "新建计划",
+    "namePlaceholder": "计划名称，例如 早间简报",
+    "cronPlaceholder": "Cron 表达式，例如 0 9 * * *",
+    "cronHint": "本地时间 5 段 cron：分 时 日 月 周",
+    "promptPlaceholder": "到期时运行的提示词",
+    "add": "添加计划",
+    "empty": "暂无计划",
+    "nextRun": "下次运行：{{time}}",
+    "required": "请填写名称、Cron 表达式和提示词",
+    "created": "计划已创建",
+    "createFailed": "创建计划失败",
+    "updateFailed": "更新计划失败",
+    "deleted": "计划已删除",
+    "deleteFailed": "删除计划失败",
+    "loadFailed": "加载计划失败",
+    "delete": "删除计划",
+    "cron": {
+      "everyMinute": "每分钟",
+      "everyMinutes": "每 {{count}} 分钟",
+      "hourly": "每小时",
+      "daily": "每天 {{time}}",
+      "weekdays": "工作日 {{time}}",
+      "weekly": "每周{{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "邮件草稿待确认",
+    "description": "检查或编辑此草稿。只有在你批准后才会发送。",
+    "toLabel": "收件人",
+    "ccLabel": "抄送（可选）",
+    "subjectLabel": "主题",
+    "bodyLabel": "正文",
+    "send": "发送邮件",
+    "discard": "丢弃",
+    "sentTitle": "邮件已发送",
+    "discardedTitle": "草稿已丢弃",
+    "summary": "收件人 {{to}} · {{subject}}",
+    "noSubject": "（无主题）",
+    "sentSuccess": "邮件已发送",
+    "sendFailed": "发送邮件失败",
+    "discardFailed": "丢弃草稿失败",
+    "recipientRequired": "请输入收件人"
   }
 }

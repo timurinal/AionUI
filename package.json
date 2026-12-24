@@ -117,6 +117,7 @@
     "cookie": "^1.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "cron-parser": "^5.12.0",
     "croner": "^9.1.0",
     "dayjs": "^1.11.18",
     "diff": "^8.0.3",

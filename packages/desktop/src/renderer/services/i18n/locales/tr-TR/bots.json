@@ -39,7 +39,8 @@
     "hide": "Kenar çubuğundan gizle",
     "show": "Kenar çubuğunda göster",
     "hideSuccess": "Bot kenar çubuğundan gizlendi",
-    "showSuccess": "Bot kenar çubuğunda gösterildi"
+    "showSuccess": "Bot kenar çubuğunda gösterildi",
+    "messageFrom": "{{name}} tarafından gönderilen mesaj"
   },
   "edit": {
     "createTitle": "Yeni Bot",
@@ -114,6 +115,57 @@
     "connected": "Bağlandı",
     "failed": "Başarısız",
     "imapLabel": "IMAP",
-    "smtpLabel": "SMTP"
+    "smtpLabel": "SMTP",
+    "advancedLabel": "Gelişmiş",
+    "triggerPromptLabel": "E-posta tetikleme istemi",
+    "triggerPromptPlaceholder": "Yeni e-posta geldiğinde bottan şunu isteyin...",
+    "triggerPromptHint": "İsteğe bağlı. Yeni e-posta geldiğinde bot bu istemi yeni mesajların kısa özetiyle birlikte alır."
+  },
+  "schedules": {
+    "menuLabel": "Zamanlamalar",
+    "title": "Zamanlanmış görevler",
+    "description": "Bir istemi cron zamanlamasıyla otomatik çalıştırır. Zamanı gelen görevler bu bota bir mesaj gönderir.",
+    "newTitle": "Yeni zamanlama",
+    "namePlaceholder": "Zamanlama adı, ör. Sabah özeti",
+    "cronPlaceholder": "Cron ifadesi, ör. 0 9 * * *",
+    "cronHint": "Yerel saatle 5 alanlı cron: dakika saat gün ay haftanın günü",
+    "promptPlaceholder": "Zamanlamada çalıştırılacak istem",
+    "add": "Zamanlama ekle",
+    "empty": "Henüz zamanlama yok",
+    "nextRun": "Sonraki çalışma: {{time}}",
+    "required": "Lütfen ad, cron ifadesi ve istemi doldurun",
+    "created": "Zamanlama oluşturuldu",
+    "createFailed": "Zamanlama oluşturulamadı",
+    "updateFailed": "Zamanlama güncellenemedi",
+    "deleted": "Zamanlama silindi",
+    "deleteFailed": "Zamanlama silinemedi",
+    "loadFailed": "Zamanlamalar yüklenemedi",
+    "delete": "Zamanlamayı sil",
+    "cron": {
+      "everyMinute": "Her dakika",
+      "everyMinutes": "Her {{count}} dakikada bir",
+      "hourly": "Her saat",
+      "daily": "Her gün {{time}}",
+      "weekdays": "Hafta içi {{time}}",
+      "weekly": "Her {{day}} {{time}}"
+    }
+  },
+  "emailCompose": {
+    "title": "E-posta taslağı hazır",
+    "description": "Bu taslağı inceleyin veya düzenleyin. Siz onaylamadan hiçbir şey gönderilmez.",
+    "toLabel": "Alıcı",
+    "ccLabel": "Cc (isteğe bağlı)",
+    "subjectLabel": "Konu",
+    "bodyLabel": "Gövde",
+    "send": "E-posta gönder",
+    "discard": "Vazgeç",
+    "sentTitle": "E-posta gönderildi",
+    "discardedTitle": "Taslak vazgeçildi",
+    "summary": "Alıcı {{to}} · {{subject}}",
+    "noSubject": "(konu yok)",
+    "sentSuccess": "E-posta gönderildi",
+    "sendFailed": "E-posta gönderilemedi",
+    "discardFailed": "Taslaktan vazgeçilemedi",
+    "recipientRequired": "Lütfen bir alıcı girin"
   }
 }

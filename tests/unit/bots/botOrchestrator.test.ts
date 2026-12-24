@@ -27,7 +27,7 @@ import {
   type ChatCompletionRequest,
 } from '@process/services/bots/botOrchestrator';
 import { initSchema } from '@process/services/database/schema';
-import { TestSqliteDriver } from './testSqliteDriver';
+import { TestSqliteDriver } from '../_helpers/testSqliteDriver';
 
 const createProvider = (overrides: Partial<IProvider> = {}): IProvider => ({
   id: 'provider-1',
