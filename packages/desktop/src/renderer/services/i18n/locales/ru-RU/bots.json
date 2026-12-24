@@ -40,7 +40,8 @@
     "show": "Показать в боковой панели",
     "hideSuccess": "Бот скрыт из боковой панели",
     "showSuccess": "Бот показан в боковой панели",
-    "messageFrom": "Сообщение от {{name}}"
+    "messageFrom": "Сообщение от {{name}}",
+    "workspaceLine": "Рабочая папка: {{path}}"
   },
   "edit": {
     "createTitle": "Новый бот",
@@ -56,6 +57,11 @@
     "goalRequired": "Опишите цель бота",
     "modelLabel": "Модель",
     "modelDefault": "Модель по умолчанию",
+    "workspaceLabel": "Рабочая папка",
+    "workspacePlaceholder": "Выберите папку проекта",
+    "workspaceRecent": "Недавние",
+    "workspaceChooseDifferent": "Выбрать другую папку",
+    "workspaceHint": "Необязательно. Задачи по программированию этого бота выполняются в этой папке.",
     "save": "Сохранить",
     "cancel": "Отмена",
     "create": "Создать бота",

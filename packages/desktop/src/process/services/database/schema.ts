@@ -145,7 +145,8 @@ export function initSchema(db: ISqliteDriver): void {
     hidden INTEGER NOT NULL DEFAULT 0,
     last_message_at INTEGER,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    workspace TEXT
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_bots_pinned_updated ON bots(pinned DESC, updated_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_bots_last_message ON bots(last_message_at DESC)');
@@ -251,4 +252,4 @@ export function setDatabaseVersion(db: ISqliteDriver, version: number): void {
  * Current database schema version
  * Update this when adding new migrations in migrations.ts
  */
-export const CURRENT_DB_VERSION = 29;
+export const CURRENT_DB_VERSION = 30;

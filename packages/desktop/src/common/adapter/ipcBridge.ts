@@ -1638,9 +1638,10 @@ export type BotEmailVerifyResult = {
 
 export const bots = {
   list: bridge.buildProvider<Bot[], void>('bots.list'),
-  create: bridge.buildProvider<Bot, { name: string; emoji: string; label?: string; goal: string; model_id?: string }>(
-    'bots.create'
-  ),
+  create: bridge.buildProvider<
+    Bot,
+    { name: string; emoji: string; label?: string; goal: string; model_id?: string; workspace?: string }
+  >('bots.create'),
   update: bridge.buildProvider<Bot, { id: string } & Partial<Bot>>('bots.update'),
   delete: bridge.buildProvider<void, { id: string }>('bots.delete'),
   getMessages: bridge.buildProvider<BotMessage[], { botId: string; limit?: number }>('bots.getMessages'),

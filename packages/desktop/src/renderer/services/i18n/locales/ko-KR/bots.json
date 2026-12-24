@@ -40,7 +40,8 @@
     "show": "사이드바에 표시",
     "hideSuccess": "사이드바에서 봇을 숨겼습니다",
     "showSuccess": "사이드바에 봇을 표시했습니다",
-    "messageFrom": "{{name}}님의 메시지"
+    "messageFrom": "{{name}}님의 메시지",
+    "workspaceLine": "워크스페이스: {{path}}"
   },
   "edit": {
     "createTitle": "새 봇",
@@ -56,6 +57,11 @@
     "goalRequired": "봇의 목표를 설명하세요",
     "modelLabel": "모델",
     "modelDefault": "기본 모델",
+    "workspaceLabel": "워크스페이스",
+    "workspacePlaceholder": "워크스페이스 폴더 선택",
+    "workspaceRecent": "최근 사용",
+    "workspaceChooseDifferent": "다른 폴더 선택",
+    "workspaceHint": "선택 사항. 이 봇의 코딩 작업은 이 폴더에서 실행됩니다.",
     "save": "저장",
     "cancel": "취소",
     "create": "봇 만들기",

@@ -6,6 +6,7 @@
 
 import { ipcBridge } from '@/common';
 import type { Bot } from '@/common/types/bot';
+import { WorkspaceFolderSelect } from '@/renderer/components/workspace';
 import { useModelProviderList } from '@/renderer/hooks/agent/useModelProviderList';
 import { Button, Form, Input, Message, Modal, Select } from '@arco-design/web-react';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
   const [label, setLabel] = useState('');
   const [goal, setGoal] = useState('');
   const [modelId, setModelId] = useState('');
+  const [workspace, setWorkspace] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const isEdit = Boolean(bot);
@@ -38,6 +40,7 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
     setLabel(bot?.label ?? '');
     setGoal(bot?.goal ?? '');
     setModelId(bot?.model_id ?? '');
+    setWorkspace(bot?.workspace ?? '');
   }, [bot, visible]);
 
   const emojiOptions = useMemo(() => {
@@ -71,6 +74,7 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
     setLabel('');
     setGoal('');
     setModelId('');
+    setWorkspace('');
     setSubmitting(false);
   };
 
@@ -96,6 +100,7 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
       const nextEmoji = emoji || BOT_EMOJI_PRESETS[0];
       const trimmedLabel = label.trim();
       const trimmedModel = modelId.trim();
+      const trimmedWorkspace = workspace.trim();
       let saved: Bot;
       if (bot) {
         const updates: { id: string } & Partial<Bot> = {
@@ -108,6 +113,9 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
         if (trimmedModel !== (bot.model_id ?? '')) {
           updates.model_id = trimmedModel;
         }
+        if (trimmedWorkspace !== (bot.workspace ?? '')) {
+          updates.workspace = trimmedWorkspace;
+        }
         saved = await ipcBridge.bots.update.invoke(updates);
         Message.success(t('bots.edit.updateSuccess'));
       } else {
@@ -117,6 +125,7 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
           ...(trimmedLabel ? { label: trimmedLabel } : {}),
           goal: trimmedGoal,
           ...(trimmedModel ? { model_id: trimmedModel } : {}),
+          ...(trimmedWorkspace ? { workspace: trimmedWorkspace } : {}),
         });
         Message.success(t('bots.edit.createSuccess'));
       }
@@ -209,6 +218,18 @@ const BotEditModal: React.FC<BotEditModalProps> = ({ visible, bot, onClose, onSa
             ))}
             {extraModel && <Select.Option value={extraModel}>{extraModel}</Select.Option>}
           </Select>
+        </Form.Item>
+        <Form.Item label={t('bots.edit.workspaceLabel')}>
+          <WorkspaceFolderSelect
+            value={workspace}
+            onChange={setWorkspace}
+            placeholder={t('bots.edit.workspacePlaceholder')}
+            recentLabel={t('bots.edit.workspaceRecent')}
+            chooseDifferentLabel={t('bots.edit.workspaceChooseDifferent')}
+            triggerTestId='bot-edit-workspace-trigger'
+            menuTestId='bot-edit-workspace-menu'
+          />
+          <div className='mt-4px text-11px text-t-tertiary'>{t('bots.edit.workspaceHint')}</div>
         </Form.Item>
       </Form>
     </Modal>

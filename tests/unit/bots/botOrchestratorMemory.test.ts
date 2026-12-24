@@ -261,5 +261,7 @@ describe('botOrchestrator memory integration', () => {
     expect(buildTaskPrompt(bot, 'Hello')).toContain('Task:\nHello');
     expect(buildTaskPrompt(bot, 'Hello', [{ content: 'Likes tea' }])).toContain('Likes tea');
     expect(buildTaskPrompt(bot, 'Hello')).toContain('MUST include bot_id: "bot-1"');
+    expect(buildTaskPrompt(bot, 'Hello')).not.toContain('Workspace:');
+    expect(buildTaskPrompt({ ...bot, workspace: '/tmp/project' }, 'Hello')).toContain('Workspace: /tmp/project');
   });
 });

@@ -40,7 +40,8 @@
     "show": "サイドバーに表示",
     "hideSuccess": "ボットをサイドバーから隠しました",
     "showSuccess": "ボットをサイドバーに表示しました",
-    "messageFrom": "{{name}} からのメッセージ"
+    "messageFrom": "{{name}} からのメッセージ",
+    "workspaceLine": "ワークスペース: {{path}}"
   },
   "edit": {
     "createTitle": "新しいボット",
@@ -56,6 +57,11 @@
     "goalRequired": "ボットの目標を記述してください",
     "modelLabel": "モデル",
     "modelDefault": "デフォルトモデル",
+    "workspaceLabel": "ワークスペース",
+    "workspacePlaceholder": "ワークスペースフォルダーを選択",
+    "workspaceRecent": "最近使用",
+    "workspaceChooseDifferent": "別のフォルダーを選択",
+    "workspaceHint": "任意。このボットのコーディングタスクはこのフォルダーで実行されます。",
     "save": "保存",
     "cancel": "キャンセル",
     "create": "ボットを作成",

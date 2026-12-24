@@ -79,6 +79,25 @@ describe('botManager', () => {
     expect(manager.list().map((item) => item.id)).toEqual([second.id]);
   });
 
+  it('persists, updates and clears the optional workspace path', () => {
+    const bot = manager.create({
+      name: 'Coder',
+      emoji: '💻',
+      goal: 'Write code',
+      workspace: '  /tmp/project  ',
+    });
+
+    expect(bot.workspace).toBe('/tmp/project');
+    expect(manager.list().find((item) => item.id === bot.id)?.workspace).toBe('/tmp/project');
+
+    const updated = manager.update({ id: bot.id, workspace: '/tmp/other' });
+    expect(updated.workspace).toBe('/tmp/other');
+
+    const cleared = manager.update({ id: bot.id, workspace: '' });
+    expect(cleared.workspace).toBeUndefined();
+    expect(manager.list().find((item) => item.id === bot.id)?.workspace).toBeUndefined();
+  });
+
   it('emits statusChanged only on actual status transitions', () => {
     const emit = vi.spyOn(ipcBridge.bots.statusChanged, 'emit').mockImplementation(() => {});
     const bot = manager.create({ name: 'Planner', emoji: '🧭', goal: 'Plan work' });

@@ -50,7 +50,7 @@ function getColumnNames(driver: TestSqliteDriver, table: string): string[] {
 
 describe('bots database migration', () => {
   it('bumps the schema version to include the bots migration', () => {
-    expect(CURRENT_DB_VERSION).toBe(29);
+    expect(CURRENT_DB_VERSION).toBe(30);
   });
 
   it('creates bots tables and indexes in the baseline schema', () => {
@@ -77,6 +77,7 @@ describe('bots database migration', () => {
         'last_message_at',
         'created_at',
         'updated_at',
+        'workspace',
       ]);
       expect(getColumnNames(driver, 'bot_messages')).toEqual([
         'id',
@@ -106,9 +107,10 @@ describe('bots database migration', () => {
       runMigrations(driver, 26, CURRENT_DB_VERSION);
       setDatabaseVersion(driver, CURRENT_DB_VERSION);
 
-      expect(getDatabaseVersion(driver)).toBe(29);
+      expect(getDatabaseVersion(driver)).toBe(30);
       expect(listBotTables(driver)).toEqual(BOT_TABLES);
       expect(listBotIndexes(driver)).toHaveLength(4);
+      expect(getColumnNames(driver, 'bots')).toContain('workspace');
       expect(getColumnNames(driver, 'bot_messages')).toContain('kind');
       expect(getColumnNames(driver, 'bot_messages')).toContain('meta');
     } finally {
@@ -153,6 +155,52 @@ describe('bots database migration', () => {
 
       // Re-running v29 must be a no-op (idempotent guards).
       expect(() => runMigrations(driver, 28, 29)).not.toThrow();
+    } finally {
+      driver.close();
+    }
+  });
+
+  it('migrates v29 bots rows with a nullable workspace column', () => {
+    const driver = new TestSqliteDriver();
+    try {
+      initSchema(driver);
+      driver.exec('DROP TABLE bot_messages');
+      driver.exec('DROP TABLE bot_tasks');
+      driver.exec('DROP TABLE bots');
+      driver.exec(`CREATE TABLE bots (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        label TEXT,
+        goal TEXT NOT NULL,
+        model_id TEXT,
+        status TEXT NOT NULL DEFAULT 'idle',
+        pinned INTEGER NOT NULL DEFAULT 0,
+        hidden INTEGER NOT NULL DEFAULT 0,
+        last_message_at INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`);
+      driver
+        .prepare(
+          `INSERT INTO bots (id, name, emoji, goal, status, pinned, hidden, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run('bot-1', 'Legacy', '🤖', 'Goal', 'idle', 0, 0, 100, 100);
+      setDatabaseVersion(driver, 29);
+
+      runMigrations(driver, 29, 30);
+      setDatabaseVersion(driver, 30);
+
+      expect(getDatabaseVersion(driver)).toBe(30);
+      expect(getColumnNames(driver, 'bots')).toContain('workspace');
+      const row = driver.prepare('SELECT workspace FROM bots WHERE id = ?').get('bot-1') as {
+        workspace: string | null;
+      };
+      expect(row).toEqual({ workspace: null });
+
+      // Re-running v30 must be a no-op (idempotent guard).
+      expect(() => runMigrations(driver, 29, 30)).not.toThrow();
     } finally {
       driver.close();
     }

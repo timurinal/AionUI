@@ -40,7 +40,8 @@
     "show": "نمایش در نوار کناری",
     "hideSuccess": "ربات از نوار کناری پنهان شد",
     "showSuccess": "ربات در نوار کناری نمایش داده شد",
-    "messageFrom": "پیام از طرف {{name}}"
+    "messageFrom": "پیام از طرف {{name}}",
+    "workspaceLine": "فضای کاری: {{path}}"
   },
   "edit": {
     "createTitle": "ربات جدید",
@@ -56,6 +57,11 @@
     "goalRequired": "لطفاً هدف ربات را توضیح دهید",
     "modelLabel": "مدل",
     "modelDefault": "مدل پیش‌فرض",
+    "workspaceLabel": "فضای کاری",
+    "workspacePlaceholder": "یک پوشه فضای کاری انتخاب کنید",
+    "workspaceRecent": "اخیر",
+    "workspaceChooseDifferent": "انتخاب پوشه دیگر",
+    "workspaceHint": "اختیاری. وظایف برنامه‌نویسی این ربات در این پوشه اجرا می‌شوند.",
     "save": "ذخیره",
     "cancel": "لغو",
     "create": "ایجاد ربات",

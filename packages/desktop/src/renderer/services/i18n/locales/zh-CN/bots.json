@@ -40,7 +40,8 @@
     "show": "在侧边栏显示",
     "hideSuccess": "已从侧边栏隐藏",
     "showSuccess": "已在侧边栏显示",
-    "messageFrom": "来自 {{name}} 的消息"
+    "messageFrom": "来自 {{name}} 的消息",
+    "workspaceLine": "工作区：{{path}}"
   },
   "edit": {
     "createTitle": "新建机器人",
@@ -56,6 +57,11 @@
     "goalRequired": "请描述机器人的目标",
     "modelLabel": "模型",
     "modelDefault": "默认模型",
+    "workspaceLabel": "工作区",
+    "workspacePlaceholder": "选择工作区文件夹",
+    "workspaceRecent": "最近使用",
+    "workspaceChooseDifferent": "选择其他文件夹",
+    "workspaceHint": "可选。此机器人的编码任务将在此文件夹中运行。",
     "save": "保存",
     "cancel": "取消",
     "create": "创建机器人",

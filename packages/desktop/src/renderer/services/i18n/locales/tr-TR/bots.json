@@ -40,7 +40,8 @@
     "show": "Kenar çubuğunda göster",
     "hideSuccess": "Bot kenar çubuğundan gizlendi",
     "showSuccess": "Bot kenar çubuğunda gösterildi",
-    "messageFrom": "{{name}} tarafından gönderilen mesaj"
+    "messageFrom": "{{name}} tarafından gönderilen mesaj",
+    "workspaceLine": "Çalışma alanı: {{path}}"
   },
   "edit": {
     "createTitle": "Yeni Bot",
@@ -56,6 +57,11 @@
     "goalRequired": "Lütfen botun hedefini tanımlayın",
     "modelLabel": "Model",
     "modelDefault": "Varsayılan model",
+    "workspaceLabel": "Çalışma alanı",
+    "workspacePlaceholder": "Bir çalışma alanı klasörü seçin",
+    "workspaceRecent": "Son kullanılanlar",
+    "workspaceChooseDifferent": "Farklı bir klasör seç",
+    "workspaceHint": "İsteğe bağlı. Bu botun kodlama görevleri bu klasörde çalışır.",
     "save": "Kaydet",
     "cancel": "İptal",
     "create": "Bot Oluştur",

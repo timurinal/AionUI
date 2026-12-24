@@ -26,6 +26,7 @@ type BotRow = {
   label: string | null;
   goal: string;
   model_id: string | null;
+  workspace: string | null;
   status: string;
   pinned: number;
   hidden: number;
@@ -73,6 +74,7 @@ function rowToBot(row: BotRow): Bot {
     ...(row.label !== null ? { label: row.label } : {}),
     goal: row.goal,
     ...(row.model_id !== null ? { model_id: row.model_id } : {}),
+    ...(row.workspace ? { workspace: row.workspace } : {}),
     status: row.status as BotStatus,
     pinned: row.pinned !== 0,
     hidden: row.hidden !== 0,
@@ -136,6 +138,13 @@ export type CreateBotParams = {
   label?: string;
   goal: string;
   model_id?: string;
+  workspace?: string;
+};
+
+const normalizeWorkspace = (value?: string | null): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 };
 
 export type UpdateBotParams = { id: string } & Partial<Bot>;
@@ -256,9 +265,19 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     const id = uuid(36);
     const now = Date.now();
     db.prepare(
-      `INSERT INTO bots (id, name, emoji, label, goal, model_id, status, pinned, hidden, last_message_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'idle', 0, 0, NULL, ?, ?)`
-    ).run(id, params.name, params.emoji, params.label ?? null, params.goal, params.model_id ?? null, now, now);
+      `INSERT INTO bots (id, name, emoji, label, goal, model_id, workspace, status, pinned, hidden, last_message_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'idle', 0, 0, NULL, ?, ?)`
+    ).run(
+      id,
+      params.name,
+      params.emoji,
+      params.label ?? null,
+      params.goal,
+      params.model_id ?? null,
+      normalizeWorkspace(params.workspace),
+      now,
+      now
+    );
     return getBot(id);
   };
 
@@ -276,6 +295,7 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     if ('label' in params) set('label', params.label ?? null);
     if (params.goal !== undefined) set('goal', params.goal);
     if ('model_id' in params) set('model_id', params.model_id ?? null);
+    if ('workspace' in params) set('workspace', normalizeWorkspace(params.workspace));
     if (params.status !== undefined) {
       if (!BOT_STATUSES.has(params.status)) {
         throw new Error(`Invalid bot status: ${String(params.status)}`);

@@ -1370,6 +1370,26 @@ const migration_v29: IMigration = {
 };
 
 /**
+ * Migration v29 -> v30: Add workspace column to bots
+ * Stores the optional per-bot working directory for coding tasks.
+ */
+const migration_v30: IMigration = {
+  version: 30,
+  name: 'Add workspace column to bots',
+  up: (db) => {
+    const columns = new Set((db.pragma('table_info(bots)') as Array<{ name: string }>).map((column) => column.name));
+    if (!columns.has('workspace')) {
+      db.exec('ALTER TABLE bots ADD COLUMN workspace TEXT');
+    }
+    console.log('[Migration v30] Added workspace column to bots');
+  },
+  down: (_db) => {
+    // SQLite does not support DROP COLUMN before 3.35.0; skip rollback to prevent data loss.
+    console.warn('[Migration v30] Rollback skipped: cannot drop columns safely.');
+  },
+};
+
+/**
  * All migrations in order
  */
 // prettier-ignore
@@ -1378,7 +1398,7 @@ export const ALL_MIGRATIONS: IMigration[] = [
   migration_v7, migration_v8, migration_v9, migration_v10, migration_v11, migration_v12,
   migration_v13, migration_v14, migration_v15, migration_v16, migration_v17, migration_v18,
   migration_v19, migration_v20, migration_v21, migration_v22, migration_v23, migration_v24,
-  migration_v25, migration_v26, migration_v27, migration_v28, migration_v29,
+  migration_v25, migration_v26, migration_v27, migration_v28, migration_v29, migration_v30,
 ];
 
 /**

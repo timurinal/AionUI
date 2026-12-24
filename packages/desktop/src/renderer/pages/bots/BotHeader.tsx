@@ -171,6 +171,27 @@ const BotHeader: React.FC<BotHeaderProps> = ({
           <span className='min-w-0 truncate text-t-secondary' data-testid='bot-model-line'>
             {modelLabel}
           </span>
+          {bot.workspace && (
+            <>
+              <span className='shrink-0 text-t-tertiary'>·</span>
+              <span
+                role='button'
+                tabIndex={0}
+                data-testid='bot-workspace-line'
+                title={bot.workspace}
+                className='min-w-0 max-w-240px truncate cursor-pointer rounded-4px px-2px text-t-secondary hover:bg-fill-2'
+                onClick={onEdit}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onEdit();
+                  }
+                }}
+              >
+                {t('bots.page.workspaceLine', { path: bot.workspace })}
+              </span>
+            </>
+          )}
         </div>
       </div>
       <Dropdown droplist={menu} trigger='click' position='br' getPopupContainer={() => document.body}>

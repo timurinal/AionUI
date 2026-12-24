@@ -40,7 +40,8 @@
     "show": "Show in sidebar",
     "hideSuccess": "Bot hidden from sidebar",
     "showSuccess": "Bot shown in sidebar",
-    "messageFrom": "Message from {{name}}"
+    "messageFrom": "Message from {{name}}",
+    "workspaceLine": "Workspace: {{path}}"
   },
   "edit": {
     "createTitle": "New Bot",
@@ -56,6 +57,11 @@
     "goalRequired": "Please describe the bot's goal",
     "modelLabel": "Model",
     "modelDefault": "Default model",
+    "workspaceLabel": "Workspace",
+    "workspacePlaceholder": "Select a workspace folder",
+    "workspaceRecent": "Recent",
+    "workspaceChooseDifferent": "Choose a different folder",
+    "workspaceHint": "Optional. Coding tasks for this bot run in this folder.",
     "save": "Save",
     "cancel": "Cancel",
     "create": "Create Bot",

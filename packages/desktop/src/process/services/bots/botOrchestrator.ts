@@ -7,7 +7,7 @@
 import { ipcBridge } from '@/common';
 import { httpRequest } from '@/common/adapter/httpBridge';
 import { ClientFactory } from '@/common/api/ClientFactory';
-import type { IProvider, TProviderWithModel } from '@/common/config/storage';
+import type { IMcpServer, IProvider, ISessionMcpServer, TProviderWithModel } from '@/common/config/storage';
 import { isAionrsAssistant, type Assistant } from '@/common/types/agent/assistantTypes';
 import type { Bot } from '@/common/types/bot';
 import { uuid } from '@/common/utils';
@@ -60,6 +60,7 @@ export type BotBackendClient = {
   listProviders: () => Promise<IProvider[]>;
   listAssistants: () => Promise<Assistant[]>;
   getClientSetting: (key: string) => Promise<unknown>;
+  listMcpServers?: () => Promise<IMcpServer[]>;
   createConversation: (body: Record<string, unknown>) => Promise<{ id?: unknown }>;
   sendConversationMessage: (conversationId: string, content: string) => Promise<void>;
   getConversation: (conversationId: string) => Promise<BotConversationSnapshot | null | undefined>;
@@ -161,6 +162,7 @@ const createDefaultBackendClient = (): BotBackendClient => ({
     );
     return data?.[key];
   },
+  listMcpServers: async () => (await ipcBridge.mcpService.listServers.invoke()) ?? [],
   createConversation: async (body) => {
     const conversation = await httpRequest<{ id?: unknown }>('POST', '/api/conversations', body);
     return conversation ?? {};
@@ -193,7 +195,7 @@ export function formatMemorySection(memories: ReadonlyArray<MemoryPromptItem> = 
  * Build the prompt used to delegate a user request to the child conversation.
  */
 export function buildTaskPrompt(
-  bot: Pick<Bot, 'name' | 'emoji' | 'goal'> & { id?: string },
+  bot: Pick<Bot, 'name' | 'emoji' | 'goal' | 'workspace'> & { id?: string },
   content: string,
   memories: ReadonlyArray<MemoryPromptItem> = []
 ): string {
@@ -201,6 +203,10 @@ export function buildTaskPrompt(
   const lines = [`You are ${bot.emoji} ${bot.name}.`];
   if (goal) {
     lines.push(`Goal: ${goal}`);
+  }
+  const workspace = bot.workspace?.trim();
+  if (workspace) {
+    lines.push(`Workspace: ${workspace}`);
   }
   const memorySection = formatMemorySection(memories);
   if (memorySection) {
@@ -547,6 +553,16 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     }
   };
 
+  const loadMcpServers = async (): Promise<IMcpServer[]> => {
+    if (!backend.listMcpServers) return [];
+    try {
+      return (await backend.listMcpServers()) ?? [];
+    } catch (error) {
+      console.warn('[bots] Failed to load MCP servers, continuing without them:', error);
+      return [];
+    }
+  };
+
   const recallMemoriesSafely = async (botId: string, query: string): Promise<MemoryPromptItem[]> => {
     if (!memory) return [];
     try {
@@ -634,9 +650,10 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
   };
 
   const createChildConversation = async (bot: Bot, title: string, providers: IProvider[]): Promise<string> => {
-    const [assistants, savedAssistantId] = await Promise.all([
+    const [assistants, savedAssistantId, mcpServers] = await Promise.all([
       backend.listAssistants(),
       backend.getClientSetting('guid.lastAssistantId').catch((): undefined => undefined),
+      loadMcpServers(),
     ]);
     const assistant = selectDefaultAssistant(assistants, savedAssistantId);
     if (!assistant) {
@@ -649,15 +666,38 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
       throw new Error('No model provider is configured.');
     }
 
+    // Built-in MCP servers (browser, personal tools) are not global: normal
+    // chats pass the selected built-in servers in `selected_session_mcp_servers`
+    // and their ids in `assistant.conversation_overrides.mcp_ids`. Mirror that
+    // here so bot child conversations get the same browser/personal tools.
+    const builtinMcpServers = mcpServers.filter((server) => server.builtin === true && server.enabled !== false);
+    const sessionMcpServers: ISessionMcpServer[] = builtinMcpServers.map((server) => ({
+      id: server.id,
+      name: server.name,
+      transport: server.transport,
+    }));
+    const mcpIds = builtinMcpServers.map((server) => server.id);
+
+    const workspace = bot.workspace?.trim() ?? '';
+    const hasWorkspace = workspace.length > 0;
+    const conversationOverrides: Record<string, unknown> = {};
+    if (model) {
+      conversationOverrides.model = model.use_model;
+    }
+    if (mcpIds.length > 0) {
+      conversationOverrides.mcp_ids = mcpIds;
+    }
+
     const body: Record<string, unknown> = {
       name: title,
       assistant: {
         id: assistant.id,
-        ...(model ? { conversation_overrides: { model: model.use_model } } : {}),
+        ...(Object.keys(conversationOverrides).length > 0 ? { conversation_overrides: conversationOverrides } : {}),
       },
       extra: {
-        workspace: '',
-        custom_workspace: false,
+        workspace,
+        custom_workspace: hasWorkspace,
+        ...(sessionMcpServers.length > 0 ? { selected_session_mcp_servers: sessionMcpServers } : {}),
       },
     };
     if (model) {

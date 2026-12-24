@@ -13,6 +13,7 @@ export type Bot = {
   label?: string;
   goal: string;
   model_id?: string;
+  workspace?: string;
   status: BotStatus;
   pinned: boolean;
   hidden: boolean;

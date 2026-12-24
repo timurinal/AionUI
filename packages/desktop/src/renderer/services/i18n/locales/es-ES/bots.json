@@ -40,7 +40,8 @@
     "show": "Mostrar en la barra lateral",
     "hideSuccess": "Bot ocultado de la barra lateral",
     "showSuccess": "Bot mostrado en la barra lateral",
-    "messageFrom": "Mensaje de {{name}}"
+    "messageFrom": "Mensaje de {{name}}",
+    "workspaceLine": "Espacio de trabajo: {{path}}"
   },
   "edit": {
     "createTitle": "Nuevo bot",
@@ -56,6 +57,11 @@
     "goalRequired": "Describe el objetivo del bot",
     "modelLabel": "Modelo",
     "modelDefault": "Modelo predeterminado",
+    "workspaceLabel": "Espacio de trabajo",
+    "workspacePlaceholder": "Selecciona una carpeta de trabajo",
+    "workspaceRecent": "Recientes",
+    "workspaceChooseDifferent": "Elegir otra carpeta",
+    "workspaceHint": "Opcional. Las tareas de programación de este bot se ejecutan en esta carpeta.",
     "save": "Guardar",
     "cancel": "Cancelar",
     "create": "Crear bot",

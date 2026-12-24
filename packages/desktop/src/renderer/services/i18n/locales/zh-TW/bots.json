@@ -40,7 +40,8 @@
     "show": "在側邊欄顯示",
     "hideSuccess": "已從側邊欄隱藏",
     "showSuccess": "已在側邊欄顯示",
-    "messageFrom": "來自 {{name}} 的訊息"
+    "messageFrom": "來自 {{name}} 的訊息",
+    "workspaceLine": "工作區：{{path}}"
   },
   "edit": {
     "createTitle": "新增機器人",
@@ -56,6 +57,11 @@
     "goalRequired": "請描述機器人的目標",
     "modelLabel": "模型",
     "modelDefault": "預設模型",
+    "workspaceLabel": "工作區",
+    "workspacePlaceholder": "選擇工作區資料夾",
+    "workspaceRecent": "最近使用",
+    "workspaceChooseDifferent": "選擇其他資料夾",
+    "workspaceHint": "選填。此機器人的程式設計任務將在此資料夾中執行。",
     "save": "儲存",
     "cancel": "取消",
     "create": "建立機器人",

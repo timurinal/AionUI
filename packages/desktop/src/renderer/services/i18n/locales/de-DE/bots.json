@@ -40,7 +40,8 @@
     "show": "In Seitenleiste anzeigen",
     "hideSuccess": "Bot in Seitenleiste ausgeblendet",
     "showSuccess": "Bot in Seitenleiste angezeigt",
-    "messageFrom": "Nachricht von {{name}}"
+    "messageFrom": "Nachricht von {{name}}",
+    "workspaceLine": "Arbeitsbereich: {{path}}"
   },
   "edit": {
     "createTitle": "Neuer Bot",
@@ -56,6 +57,11 @@
     "goalRequired": "Bitte beschreibe das Ziel des Bots",
     "modelLabel": "Modell",
     "modelDefault": "Standardmodell",
+    "workspaceLabel": "Arbeitsbereich",
+    "workspacePlaceholder": "Arbeitsbereichsordner auswählen",
+    "workspaceRecent": "Zuletzt verwendet",
+    "workspaceChooseDifferent": "Anderen Ordner auswählen",
+    "workspaceHint": "Optional. Codierungsaufgaben dieses Bots werden in diesem Ordner ausgeführt.",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "create": "Bot erstellen",

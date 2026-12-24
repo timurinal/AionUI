@@ -6,7 +6,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ipcBridge } from '@/common';
-import type { IProvider, TProviderWithModel } from '@/common/config/storage';
+import { BUILTIN_BROWSER_MCP_NAME, BUILTIN_PERSONAL_MCP_NAME } from '@/common/config/constants';
+import type { IMcpServer, IProvider, TProviderWithModel } from '@/common/config/storage';
 import type { Assistant } from '@/common/types/agent/assistantTypes';
 import type { BotStatus } from '@/common/types/bot';
 import { createBotManager, type BotManager } from '@process/services/bots/botManager';
@@ -63,10 +64,16 @@ const createAssistant = (overrides: Partial<Assistant> = {}): Assistant => ({
   ...overrides,
 });
 
-const createBackendMocks = (params: { providers: IProvider[]; assistants: Assistant[]; savedAssistantId?: string }) => {
+const createBackendMocks = (params: {
+  providers: IProvider[];
+  assistants: Assistant[];
+  savedAssistantId?: string;
+  mcpServers?: IMcpServer[];
+}) => {
   const listProviders = vi.fn(async (): Promise<IProvider[]> => params.providers);
   const listAssistants = vi.fn(async (): Promise<Assistant[]> => params.assistants);
   const getClientSetting = vi.fn(async (_key: string): Promise<unknown> => params.savedAssistantId);
+  const listMcpServers = vi.fn(async (): Promise<IMcpServer[]> => params.mcpServers ?? []);
   const createConversation = vi.fn(
     async (_body: Record<string, unknown>): Promise<{ id?: unknown }> => ({
       id: 'conversation-1',
@@ -92,6 +99,7 @@ const createBackendMocks = (params: { providers: IProvider[]; assistants: Assist
     listProviders,
     listAssistants,
     getClientSetting,
+    listMcpServers,
     createConversation,
     sendConversationMessage,
     getConversation,
@@ -103,6 +111,7 @@ const createBackendMocks = (params: { providers: IProvider[]; assistants: Assist
     listProviders,
     listAssistants,
     getClientSetting,
+    listMcpServers,
     createConversation,
     sendConversationMessage,
     getConversation,
@@ -117,6 +126,7 @@ const createHarness = (
     providers?: IProvider[];
     assistants?: Assistant[];
     savedAssistantId?: string;
+    mcpServers?: IMcpServer[];
     ackText?: string;
     ackError?: Error;
     orchestratorOptions?: BotOrchestratorOptions;
@@ -136,6 +146,7 @@ const createHarness = (
     providers: options.providers ?? [createProvider()],
     assistants: options.assistants ?? [createAssistant()],
     savedAssistantId: options.savedAssistantId,
+    mcpServers: options.mcpServers,
   });
   const createChatCompletion = vi.fn(async (_params: ChatCompletionRequest): Promise<unknown> => {
     if (options.ackError) throw options.ackError;
@@ -260,6 +271,85 @@ describe('botOrchestrator', () => {
     expect(manager.list().find((item) => item.id === bot.id)?.last_message_at).toBeTypeOf('number');
     expect(messagesChanged).toHaveBeenCalledWith({ botId: bot.id });
     expect(statusEvents.map((event) => event.status)).toEqual(['thinking', 'working', 'done', 'idle']);
+  });
+
+  it('passes enabled builtin MCP servers and the bot workspace into the child conversation', async () => {
+    const browserServer: IMcpServer = {
+      id: 'browser-id',
+      name: BUILTIN_BROWSER_MCP_NAME,
+      enabled: true,
+      builtin: true,
+      transport: { type: 'stdio', command: 'node', args: ['/mock/builtin-mcp-browser.js'] },
+      created_at: 1,
+      updated_at: 1,
+      original_json: '{}',
+    };
+    const personalServer: IMcpServer = {
+      id: 'personal-id',
+      name: BUILTIN_PERSONAL_MCP_NAME,
+      enabled: true,
+      builtin: true,
+      transport: { type: 'stdio', command: 'node', args: ['/mock/builtin-mcp-personal.js'] },
+      created_at: 1,
+      updated_at: 1,
+      original_json: '{}',
+    };
+    const disabledBuiltin: IMcpServer = {
+      id: 'disabled-id',
+      name: 'disabled-builtin',
+      enabled: false,
+      builtin: true,
+      transport: { type: 'stdio', command: 'node', args: ['/mock/disabled.js'] },
+      created_at: 1,
+      updated_at: 1,
+      original_json: '{}',
+    };
+    const userServer: IMcpServer = {
+      id: 'user-id',
+      name: 'user-server',
+      enabled: true,
+      builtin: false,
+      transport: { type: 'stdio', command: 'node', args: ['/mock/user.js'] },
+      created_at: 1,
+      updated_at: 1,
+      original_json: '{}',
+    };
+    const { manager, backendMocks, orchestrator } = createHarness({
+      mcpServers: [browserServer, personalServer, disabledBuiltin, userServer],
+    });
+    const bot = manager.create({
+      name: 'Coder',
+      emoji: '💻',
+      goal: 'Write code',
+      workspace: '/tmp/bot-workspace',
+    });
+
+    await orchestrator.sendMessage({ botId: bot.id, content: 'Fix the bug' });
+
+    expect(backendMocks.createConversation).toHaveBeenCalledWith({
+      name: 'Fix the bug',
+      assistant: {
+        id: 'assistant-aionrs',
+        conversation_overrides: {
+          model: 'gpt-4o',
+          mcp_ids: ['browser-id', 'personal-id'],
+        },
+      },
+      extra: {
+        workspace: '/tmp/bot-workspace',
+        custom_workspace: true,
+        selected_session_mcp_servers: [
+          { id: 'browser-id', name: BUILTIN_BROWSER_MCP_NAME, transport: browserServer.transport },
+          { id: 'personal-id', name: BUILTIN_PERSONAL_MCP_NAME, transport: personalServer.transport },
+        ],
+      },
+      model: { provider_id: 'provider-1', model: 'gpt-4o' },
+    });
+
+    await vi.waitFor(() => {
+      expect(backendMocks.sendConversationMessage).toHaveBeenCalledTimes(1);
+    });
+    expect(backendMocks.sendConversationMessage.mock.calls[0]?.[1]).toContain('Workspace: /tmp/bot-workspace');
   });
 
   it('falls back to a system acknowledgement when the ack model fails', async () => {
