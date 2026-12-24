@@ -1,7 +1,7 @@
 /**
  * @license
- * Copyright 2025 AionUi (aionui.com)
- * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 Timur Inal
+ * SPDX-License-Identifier: LicenseRef-MITNC-1.0
  */
 
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
