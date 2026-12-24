@@ -166,6 +166,7 @@ afterSign: scripts/afterSign.js
 linux:
   target:
     - deb
+    - appimage
   icon: resources/app.png
   artifactName: ${productName}-${version}-${os}-${arch}.${ext}
   category: Utility
@@ -218,7 +219,7 @@ electronDownload:
 
 publish:
   provider: github
-  owner: iOfficeAI
-  repo: AionUi
+  owner: timurinal
+  repo: AionUI
   publishAutoUpdate: true
   releaseType: release
