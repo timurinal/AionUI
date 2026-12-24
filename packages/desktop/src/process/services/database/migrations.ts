@@ -1277,6 +1277,73 @@ const migration_v27: IMigration = {
   },
 };
 
+const migration_v28: IMigration = {
+  version: 28,
+  name: 'Add bot memory, vault, connector and schedule tables',
+  up: (db) => {
+    db.exec(`CREATE TABLE IF NOT EXISTS bot_memories (
+      id TEXT PRIMARY KEY,
+      bot_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      content TEXT NOT NULL,
+      embedding BLOB,
+      source_message_id TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bot_memories_bot ON bot_memories(bot_id, updated_at DESC)');
+
+    db.exec(`CREATE TABLE IF NOT EXISTS vault_items (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      label TEXT NOT NULL,
+      hint TEXT,
+      fields_enc BLOB NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`);
+
+    db.exec(`CREATE TABLE IF NOT EXISTS bot_connector_configs (
+      id TEXT PRIMARY KEY,
+      bot_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      config TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bot_connectors_bot ON bot_connector_configs(bot_id, kind)');
+
+    db.exec(`CREATE TABLE IF NOT EXISTS bot_schedules (
+      id TEXT PRIMARY KEY,
+      bot_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      cron_expr TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      last_run_at INTEGER,
+      next_run_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bot_schedules_bot ON bot_schedules(bot_id, next_run_at)');
+    console.log('[Migration v28] Added bot memory, vault, connector and schedule tables');
+  },
+  down: (db) => {
+    db.exec('DROP INDEX IF EXISTS idx_bot_schedules_bot');
+    db.exec('DROP TABLE IF EXISTS bot_schedules');
+    db.exec('DROP INDEX IF EXISTS idx_bot_connectors_bot');
+    db.exec('DROP TABLE IF EXISTS bot_connector_configs');
+    db.exec('DROP TABLE IF EXISTS vault_items');
+    db.exec('DROP INDEX IF EXISTS idx_bot_memories_bot');
+    db.exec('DROP TABLE IF EXISTS bot_memories');
+    console.log('[Migration v28] Rolled back: Removed bot memory, vault, connector and schedule tables');
+  },
+};
+
 /**
  * All migrations in order
  */
@@ -1286,7 +1353,7 @@ export const ALL_MIGRATIONS: IMigration[] = [
   migration_v7, migration_v8, migration_v9, migration_v10, migration_v11, migration_v12,
   migration_v13, migration_v14, migration_v15, migration_v16, migration_v17, migration_v18,
   migration_v19, migration_v20, migration_v21, migration_v22, migration_v23, migration_v24,
-  migration_v25, migration_v26, migration_v27,
+  migration_v25, migration_v26, migration_v27, migration_v28,
 ];
 
 /**
