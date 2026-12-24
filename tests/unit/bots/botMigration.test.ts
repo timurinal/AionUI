@@ -50,7 +50,7 @@ function getColumnNames(driver: TestSqliteDriver, table: string): string[] {
 
 describe('bots database migration', () => {
   it('bumps the schema version to include the bots migration', () => {
-    expect(CURRENT_DB_VERSION).toBe(27);
+    expect(CURRENT_DB_VERSION).toBe(28);
   });
 
   it('creates bots tables and indexes in the baseline schema', () => {
@@ -104,7 +104,7 @@ describe('bots database migration', () => {
       runMigrations(driver, 26, CURRENT_DB_VERSION);
       setDatabaseVersion(driver, CURRENT_DB_VERSION);
 
-      expect(getDatabaseVersion(driver)).toBe(27);
+      expect(getDatabaseVersion(driver)).toBe(28);
       expect(listBotTables(driver)).toEqual(BOT_TABLES);
       expect(listBotIndexes(driver)).toHaveLength(4);
     } finally {
