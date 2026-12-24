@@ -98,6 +98,7 @@ import type { AgentMetadata } from '@/renderer/utils/model/agentTypes';
 import type { Theme } from '@/common/theme/types';
 import type { AttachFolderRequest, ProjectDetailDto, ProjectEntryDto } from '@/common/types/project';
 import type { ChatFileRef, ContentEncoding } from '@/common/types/chatFile';
+import type { Bot, BotMessage, BotStatus, BotTask } from '@/common/types/bot';
 import type { ProtocolDetectionRequest, ProtocolDetectionResponse } from '../utils/protocolDetector';
 import {
   buildCreateConversationBody,
@@ -1571,6 +1572,35 @@ export const task = {
     success: true,
     count: 0,
   }),
+};
+
+// ---------------------------------------------------------------------------
+// Bots — app-side main-process state backed by the local SQLite database
+// ---------------------------------------------------------------------------
+
+export type BotStatusChangedEvent = {
+  botId: string;
+  status: BotStatus;
+};
+
+export type BotMessagesChangedEvent = {
+  botId: string;
+};
+
+export const bots = {
+  list: bridge.buildProvider<Bot[], void>('bots.list'),
+  create: bridge.buildProvider<Bot, { name: string; emoji: string; label?: string; goal: string; model_id?: string }>(
+    'bots.create'
+  ),
+  update: bridge.buildProvider<Bot, { id: string } & Partial<Bot>>('bots.update'),
+  delete: bridge.buildProvider<void, { id: string }>('bots.delete'),
+  getMessages: bridge.buildProvider<BotMessage[], { botId: string; limit?: number }>('bots.getMessages'),
+  sendMessage: bridge.buildProvider<{ ackMessageId: string; taskId: string }, { botId: string; content: string }>(
+    'bots.sendMessage'
+  ),
+  getTasks: bridge.buildProvider<BotTask[], { botId: string }>('bots.getTasks'),
+  statusChanged: bridge.buildEmitter<BotStatusChangedEvent>('bots.statusChanged'),
+  messagesChanged: bridge.buildEmitter<BotMessagesChangedEvent>('bots.messagesChanged'),
 };
 
 // ---------------------------------------------------------------------------

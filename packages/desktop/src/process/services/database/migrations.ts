@@ -1219,6 +1219,65 @@ const migration_v26: IMigration = {
 };
 
 /**
+ * Migration v26 -> v27: Add bots, bot_messages and bot_tasks tables
+ * Persistent named bots with their conversation history and delegated tasks.
+ */
+const migration_v27: IMigration = {
+  version: 27,
+  name: 'Add bots tables',
+  up: (db) => {
+    db.exec(`CREATE TABLE IF NOT EXISTS bots (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      emoji TEXT NOT NULL,
+      label TEXT,
+      goal TEXT NOT NULL,
+      model_id TEXT,
+      status TEXT NOT NULL DEFAULT 'idle',
+      pinned INTEGER NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      last_message_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bots_pinned_updated ON bots(pinned DESC, updated_at DESC)');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bots_last_message ON bots(last_message_at DESC)');
+
+    db.exec(`CREATE TABLE IF NOT EXISTS bot_messages (
+      id TEXT PRIMARY KEY,
+      bot_id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      task_id TEXT,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bot_messages_bot_created ON bot_messages(bot_id, created_at)');
+
+    db.exec(`CREATE TABLE IF NOT EXISTS bot_tasks (
+      id TEXT PRIMARY KEY,
+      bot_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_bot_tasks_bot_created ON bot_tasks(bot_id, created_at)');
+    console.log('[Migration v27] Added bots tables');
+  },
+  down: (db) => {
+    db.exec('DROP INDEX IF EXISTS idx_bot_tasks_bot_created');
+    db.exec('DROP TABLE IF EXISTS bot_tasks');
+    db.exec('DROP INDEX IF EXISTS idx_bot_messages_bot_created');
+    db.exec('DROP TABLE IF EXISTS bot_messages');
+    db.exec('DROP INDEX IF EXISTS idx_bots_last_message');
+    db.exec('DROP INDEX IF EXISTS idx_bots_pinned_updated');
+    db.exec('DROP TABLE IF EXISTS bots');
+    console.log('[Migration v27] Rolled back: Removed bots tables');
+  },
+};
+
+/**
  * All migrations in order
  */
 // prettier-ignore
@@ -1227,7 +1286,7 @@ export const ALL_MIGRATIONS: IMigration[] = [
   migration_v7, migration_v8, migration_v9, migration_v10, migration_v11, migration_v12,
   migration_v13, migration_v14, migration_v15, migration_v16, migration_v17, migration_v18,
   migration_v19, migration_v20, migration_v21, migration_v22, migration_v23, migration_v24,
-  migration_v25, migration_v26,
+  migration_v25, migration_v26, migration_v27,
 ];
 
 /**

@@ -1427,5 +1427,7 @@
   "crossSessionMessageDesc": "Дозволяє агентам надсилати повідомлення до ваших інших розмов. Вимкнення також відключає згадку @@ у полі введення.",
   "crossSessionMessageDisabledBanner": "Повідомлення між розмовами вимкнено, згадка @@ недоступна.",
   "crossSessionMessageResume": "Увімкнути знову",
-  "crossSessionMessageUpdateFailed": "Не вдалося оновити налаштування повідомлень між розмовами"
+  "crossSessionMessageUpdateFailed": "Не вдалося оновити налаштування повідомлень між розмовами",
+  "bugReportModuleBots": "Боти",
+  "bugReportModuleBotsDescription": "Проблеми зі створенням ботів, чатом бота, делегуванням завдань або пам${String.fromCharCode(39)}яттю бота."
 }

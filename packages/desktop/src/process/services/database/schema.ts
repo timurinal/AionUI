@@ -132,6 +132,45 @@ export function initSchema(db: ISqliteDriver): void {
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_tasks_team ON team_tasks(team_id, status)');
 
+  // Bots tables (app-side persistent bots)
+  db.exec(`CREATE TABLE IF NOT EXISTS bots (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    emoji TEXT NOT NULL,
+    label TEXT,
+    goal TEXT NOT NULL,
+    model_id TEXT,
+    status TEXT NOT NULL DEFAULT 'idle',
+    pinned INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    last_message_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_bots_pinned_updated ON bots(pinned DESC, updated_at DESC)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_bots_last_message ON bots(last_message_at DESC)');
+
+  db.exec(`CREATE TABLE IF NOT EXISTS bot_messages (
+    id TEXT PRIMARY KEY,
+    bot_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    task_id TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_bot_messages_bot_created ON bot_messages(bot_id, created_at)');
+
+  db.exec(`CREATE TABLE IF NOT EXISTS bot_tasks (
+    id TEXT PRIMARY KEY,
+    bot_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_bot_tasks_bot_created ON bot_tasks(bot_id, created_at)');
+
   console.log('[Database] Schema initialized successfully');
 }
 
@@ -160,4 +199,4 @@ export function setDatabaseVersion(db: ISqliteDriver, version: number): void {
  * Current database schema version
  * Update this when adding new migrations in migrations.ts
  */
-export const CURRENT_DB_VERSION = 26;
+export const CURRENT_DB_VERSION = 27;

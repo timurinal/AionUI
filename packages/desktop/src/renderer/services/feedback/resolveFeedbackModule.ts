@@ -19,6 +19,7 @@ import type { FeedbackModuleTag } from '@/common/types/feedbackDiagnostics';
 const ROUTE_MODULE_MAP: ReadonlyArray<readonly [prefix: string, tag: FeedbackModuleTag]> = [
   ['/conversation', 'conversation-session'],
   ['/team', 'agent-team'],
+  ['/bot', 'bot'],
   ['/scheduled', 'scheduled-task'],
   ['/assistants', 'assistant-preset'],
   ['/settings/agent', 'agent-detection'],

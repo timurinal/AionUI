@@ -72,6 +72,11 @@ export const FEEDBACK_MODULES = [
     tag: 'agent-team',
   },
   {
+    i18nKey: 'settings.bugReportModuleBots',
+    descriptionI18nKey: 'settings.bugReportModuleBotsDescription',
+    tag: 'bot',
+  },
+  {
     i18nKey: 'settings.bugReportModuleDisplaySettings',
     descriptionI18nKey: 'settings.bugReportModuleDisplaySettingsDescription',
     tag: 'display-desktop',
