@@ -230,8 +230,16 @@ function extractArchive(archivePath, outputDir, platform) {
   ensureDirectory(outputDir);
   if (platform === 'win32' || archivePath.endsWith('.zip')) {
     if (platform === 'win32') {
-      const ps = `Expand-Archive -LiteralPath '${archivePath.replace(/'/g, "''")}' -DestinationPath '${outputDir.replace(/'/g, "''")}' -Force`;
-      execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps]);
+      // windows-2022 runner images ship a PowerShell 7 whose Expand-Archive
+      // crashes with 'Cannot find an overload for ExtractToDirectory' (3 args).
+      // bsdtar (System32\tar.exe) extracts zip archives reliably on Windows,
+      // so try it first and keep Expand-Archive as a fallback.
+      try {
+        execFileSync('tar', ['-xf', archivePath, '-C', outputDir]);
+      } catch {
+        const ps = `Expand-Archive -LiteralPath '${archivePath.replace(/'/g, "''")}' -DestinationPath '${outputDir.replace(/'/g, "''")}' -Force`;
+        execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps]);
+      }
     } else {
       execFileSync('unzip', ['-o', archivePath, '-d', outputDir]);
     }
