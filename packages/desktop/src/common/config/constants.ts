@@ -47,6 +47,11 @@ export const BROWSER_SESSION_PARTITION = 'persist:aionui-browser';
  */
 export const BUILTIN_BROWSER_MCP_NAME = 'aionui-browser';
 
+/**
+ * Registered name of the built-in personal assistant MCP (memory, email, credential requests).
+ */
+export const BUILTIN_PERSONAL_MCP_NAME = 'aionui-personal';
+
 // ===== 文件处理相关常量 =====
 
 /** 临时文件时间戳分隔符 */

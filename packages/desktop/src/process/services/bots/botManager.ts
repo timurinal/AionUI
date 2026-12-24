@@ -40,7 +40,18 @@ type BotMessageRow = {
   role: string;
   content: string;
   task_id: string | null;
+  kind: string | null;
+  meta: string | null;
   created_at: number;
+};
+
+export type BotMessageKind = 'text' | 'secure_form';
+
+export type BotMessageMeta = Record<string, unknown>;
+
+export type BotMessageRecord = BotMessage & {
+  kind: BotMessageKind;
+  meta?: BotMessageMeta;
 };
 
 type BotTaskRow = {
@@ -71,13 +82,30 @@ function rowToBot(row: BotRow): Bot {
   };
 }
 
-function rowToMessage(row: BotMessageRow): BotMessage {
+const parseMessageMeta = (raw: string | null): BotMessageMeta | undefined => {
+  if (!raw) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as BotMessageMeta;
+    }
+  } catch {
+    // Ignore malformed metadata and surface the message without it.
+  }
+  return undefined;
+};
+
+function rowToMessage(row: BotMessageRow): BotMessageRecord {
+  const meta = parseMessageMeta(row.meta);
+  const kind: BotMessageKind = row.kind === 'secure_form' ? 'secure_form' : 'text';
   return {
     id: row.id,
     bot_id: row.bot_id,
     role: row.role as BotRole,
     content: row.content,
     ...(row.task_id !== null ? { task_id: row.task_id } : {}),
+    kind,
+    ...(meta ? { meta } : {}),
     created_at: row.created_at,
   };
 }
@@ -116,6 +144,14 @@ export type AppendBotMessageParams = {
   role: BotRole;
   content: string;
   taskId?: string;
+  kind?: BotMessageKind;
+  meta?: BotMessageMeta;
+};
+
+export type UpdateBotMessageParams = {
+  id: string;
+  kind?: BotMessageKind;
+  meta?: BotMessageMeta;
 };
 
 export type CreateBotTaskParams = {
@@ -130,11 +166,13 @@ export type BotManager = {
   create: (params: CreateBotParams) => Bot;
   update: (params: UpdateBotParams) => Bot;
   delete: (params: { id: string }) => void;
-  getMessages: (params: { botId: string; limit?: number }) => BotMessage[];
+  getMessages: (params: { botId: string; limit?: number }) => BotMessageRecord[];
+  getMessage: (params: { id: string }) => BotMessageRecord | null;
   sendMessage: (params: { botId: string; content: string }) => { ackMessageId: string; taskId: string };
   getTasks: (params: { botId: string }) => BotTask[];
   setStatus: (botId: string, status: BotStatus) => Bot;
-  appendMessage: (params: AppendBotMessageParams) => BotMessage;
+  appendMessage: (params: AppendBotMessageParams) => BotMessageRecord;
+  updateMessage: (params: UpdateBotMessageParams) => BotMessageRecord;
   createTask: (params: CreateBotTaskParams) => BotTask;
   updateTaskStatus: (params: { id: string; status: BotTask['status'] }) => BotTask;
 };
@@ -159,19 +197,25 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     role: BotRole;
     content: string;
     taskId?: string;
+    kind?: BotMessageKind;
+    meta?: BotMessageMeta;
     createdAt: number;
-  }): BotMessage => {
+  }): BotMessageRecord => {
     const id = uuid(36);
+    const kind = params.kind ?? 'text';
+    const metaJson = params.meta === undefined ? null : JSON.stringify(params.meta);
     db.prepare(
-      `INSERT INTO bot_messages (id, bot_id, role, content, task_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(id, params.botId, params.role, params.content, params.taskId ?? null, params.createdAt);
+      `INSERT INTO bot_messages (id, bot_id, role, content, task_id, kind, meta, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(id, params.botId, params.role, params.content, params.taskId ?? null, kind, metaJson, params.createdAt);
     return {
       id,
       bot_id: params.botId,
       role: params.role,
       content: params.content,
       ...(params.taskId !== undefined ? { task_id: params.taskId } : {}),
+      kind,
+      ...(params.meta !== undefined ? { meta: params.meta } : {}),
       created_at: params.createdAt,
     };
   };
@@ -306,6 +350,11 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     return updated;
   };
 
+  const getMessage: BotManager['getMessage'] = ({ id }) => {
+    const row = db.prepare('SELECT * FROM bot_messages WHERE id = ?').get(id) as BotMessageRow | undefined;
+    return row ? rowToMessage(row) : null;
+  };
+
   const appendMessage: BotManager['appendMessage'] = (params) => {
     const message = db.transaction(() => {
       requireBot(params.botId);
@@ -315,6 +364,8 @@ export function createBotManager(db: ISqliteDriver): BotManager {
         role: params.role,
         content: params.content,
         taskId: params.taskId,
+        ...(params.kind !== undefined ? { kind: params.kind } : {}),
+        ...(params.meta !== undefined ? { meta: params.meta } : {}),
         createdAt: now,
       });
       touchBot(params.botId, now);
@@ -322,6 +373,33 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     })();
     ipcBridge.bots.messagesChanged.emit({ botId: params.botId });
     return message;
+  };
+
+  const updateMessage: BotManager['updateMessage'] = (params) => {
+    const existing = getMessage({ id: params.id });
+    if (!existing) {
+      throw new Error(`Bot message not found: ${params.id}`);
+    }
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    if (params.kind !== undefined) {
+      sets.push('kind = ?');
+      values.push(params.kind);
+    }
+    if (params.meta !== undefined) {
+      sets.push('meta = ?');
+      values.push(JSON.stringify(params.meta));
+    }
+    if (sets.length > 0) {
+      values.push(params.id);
+      db.prepare(`UPDATE bot_messages SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    }
+    const updated = getMessage({ id: params.id });
+    if (!updated) {
+      throw new Error(`Bot message not found: ${params.id}`);
+    }
+    ipcBridge.bots.messagesChanged.emit({ botId: updated.bot_id });
+    return updated;
   };
 
   const createTask: BotManager['createTask'] = (params) => {
@@ -388,10 +466,12 @@ export function createBotManager(db: ISqliteDriver): BotManager {
     update,
     delete: remove,
     getMessages,
+    getMessage,
     sendMessage,
     getTasks,
     setStatus,
     appendMessage,
+    updateMessage,
     createTask,
     updateTaskStatus,
   };
@@ -431,6 +511,18 @@ export function getBotManager(): Promise<BotManager> {
     });
   }
   return defaultManagerPromise;
+}
+
+/**
+ * Get the process-wide bot database connection after ensuring the local
+ * database has been opened and migrated.
+ */
+export async function getBotDatabase(): Promise<ISqliteDriver> {
+  await getBotManager();
+  if (!defaultDriver) {
+    throw new Error('Bot database is not available');
+  }
+  return defaultDriver;
 }
 
 /**

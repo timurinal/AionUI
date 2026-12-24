@@ -13,6 +13,12 @@ import type { Bot } from '@/common/types/bot';
 import { uuid } from '@/common/utils';
 import { hasSpecificModelCapability } from '@/common/utils/modelCapabilities';
 import type { BotManager } from './botManager';
+import {
+  buildMemoryExtractionPrompt,
+  parseMemoryExtraction,
+  type BotMemoryManager,
+  type MemoryHit,
+} from './memoryService';
 
 export const BOT_ACK_FALLBACK = 'Working on it.';
 export const DEFAULT_BOT_POLL_INTERVAL_MS = 3_000;
@@ -80,9 +86,12 @@ export type BotOrchestratorOptions = {
   createCompletionClient?: (provider: TProviderWithModel) => Promise<ChatCompletionClient>;
 };
 
+export type BotMemoryAdapter = Pick<BotMemoryManager, 'recallMemories' | 'rememberMemory' | 'ensureEmbedded'>;
+
 export type BotOrchestratorDeps = {
   backend?: BotBackendClient;
   options?: BotOrchestratorOptions;
+  memory?: BotMemoryAdapter;
 };
 
 export type BotOrchestrator = {
@@ -94,7 +103,14 @@ type ScheduledTask = {
   taskId: string;
   conversationId: string;
   prompt: string;
+  userContent: string;
 };
+
+type MemoryPromptItem = Pick<MemoryHit, 'content'>;
+
+export const MEMORY_PROMPT_HEADER = 'What you remember about the user:';
+const DEFAULT_MEMORY_TOP_K = 8;
+const MEMORY_EXTRACTION_MAX_TOKENS = 600;
 
 type AssistantTextMatch = {
   text: string;
@@ -159,30 +175,58 @@ const createDefaultBackendClient = (): BotBackendClient => ({
 });
 
 /**
+ * Format recalled memories as a prompt section. Returns an empty string when
+ * there is nothing remembered so callers can omit the section entirely.
+ */
+export function formatMemorySection(memories: ReadonlyArray<MemoryPromptItem> = []): string {
+  const contents = memories.map((memory) => memory.content.trim()).filter((content) => content.length > 0);
+  if (contents.length === 0) return '';
+  return [MEMORY_PROMPT_HEADER, ...contents.map((content) => `- ${content}`)].join('\n');
+}
+
+/**
  * Build the prompt used to delegate a user request to the child conversation.
  */
-export function buildTaskPrompt(bot: Pick<Bot, 'name' | 'emoji' | 'goal'>, content: string): string {
+export function buildTaskPrompt(
+  bot: Pick<Bot, 'name' | 'emoji' | 'goal'> & { id?: string },
+  content: string,
+  memories: ReadonlyArray<MemoryPromptItem> = []
+): string {
   const goal = bot.goal.trim();
   const lines = [`You are ${bot.emoji} ${bot.name}.`];
   if (goal) {
     lines.push(`Goal: ${goal}`);
   }
+  const memorySection = formatMemorySection(memories);
+  if (memorySection) {
+    lines.push('', memorySection);
+  }
   lines.push('', 'Task:', content);
+  lines.push(
+    '',
+    `Personal tools (memory_search, email_*, request_credential) are available. You MUST include bot_id: "${bot.id ?? ''}" in every personal tool call.`
+  );
   return lines.join('\n');
 }
 
 /**
  * Build the system prompt for the short acknowledgement completion.
  */
-export function buildAckSystemPrompt(bot: Pick<Bot, 'name' | 'emoji' | 'goal'>): string {
+export function buildAckSystemPrompt(
+  bot: Pick<Bot, 'name' | 'emoji' | 'goal'>,
+  memories: ReadonlyArray<MemoryPromptItem> = []
+): string {
   const goal = bot.goal.trim();
-  const lines = [
-    `You are ${bot.emoji} ${bot.name}.`,
-    ...(goal ? [`Your goal: ${goal}`] : []),
+  const lines = [`You are ${bot.emoji} ${bot.name}.`, ...(goal ? [`Your goal: ${goal}`] : [])];
+  const memorySection = formatMemorySection(memories);
+  if (memorySection) {
+    lines.push('', memorySection);
+  }
+  lines.push(
     '',
     "Write a brief, friendly acknowledgement for the user's request.",
-    'Do not solve the task yet. Reply in the same language as the user, in at most one short sentence.',
-  ];
+    'Do not solve the task yet. Reply in the same language as the user, in at most one short sentence.'
+  );
   return lines.join('\n');
 }
 
@@ -433,6 +477,7 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
   const sleep = deps.options?.sleep ?? defaultSleep;
   const now = deps.options?.now ?? (() => Date.now());
   const createCompletionClient = deps.options?.createCompletionClient ?? createDefaultCompletionClient;
+  const memory = deps.memory;
 
   const setupChains = new Map<string, Promise<void>>();
   const taskChains = new Map<string, Promise<void>>();
@@ -494,7 +539,65 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     }
   };
 
-  const generateAck = async (bot: Bot, content: string, providers: IProvider[]): Promise<AckResult> => {
+  const recallMemoriesSafely = async (botId: string, query: string): Promise<MemoryPromptItem[]> => {
+    if (!memory) return [];
+    try {
+      const hits = await memory.recallMemories(botId, query, { topK: DEFAULT_MEMORY_TOP_K });
+      return Array.isArray(hits) ? hits : [];
+    } catch (error) {
+      console.warn('[bots] Failed to recall memories, continuing without memory context:', error);
+      return [];
+    }
+  };
+
+  const extractMemories = async (params: {
+    botId: string;
+    userContent: string;
+    assistantContent: string;
+    sourceMessageId: string;
+  }): Promise<void> => {
+    if (!memory) return;
+    try {
+      const bot = manager.list().find((item) => item.id === params.botId);
+      if (!bot) return;
+      const providers = await loadProviders();
+      const model = resolveProviderModel(providers, bot.model_id);
+      if (!model) return;
+      const client = await createCompletionClient(model);
+      const prompt = buildMemoryExtractionPrompt(bot.name, [
+        { role: 'user', content: params.userContent },
+        { role: 'assistant', content: params.assistantContent },
+      ]);
+      const response = await client.createChatCompletion({
+        model: model.use_model,
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: MEMORY_EXTRACTION_MAX_TOKENS,
+        temperature: 0.2,
+      });
+      const extracted = parseMemoryExtraction(extractCompletionText(response));
+      await Promise.all(
+        extracted.map((item) =>
+          memory.rememberMemory(bot.id, {
+            kind: item.kind,
+            content: item.content,
+            sourceMessageId: params.sourceMessageId,
+          })
+        )
+      );
+      void Promise.resolve(memory.ensureEmbedded(bot.id)).catch((error: unknown) => {
+        console.warn('[bots] Failed to backfill memory embeddings:', error);
+      });
+    } catch (error) {
+      console.warn('[bots] Memory extraction failed, continuing without new memories:', error);
+    }
+  };
+
+  const generateAck = async (
+    bot: Bot,
+    content: string,
+    providers: IProvider[],
+    memories: MemoryPromptItem[] = []
+  ): Promise<AckResult> => {
     const model = resolveProviderModel(providers, bot.model_id);
     if (!model) {
       return { role: 'system', content: BOT_ACK_FALLBACK };
@@ -505,7 +608,7 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
       const response = await client.createChatCompletion({
         model: model.use_model,
         messages: [
-          { role: 'system', content: buildAckSystemPrompt(bot) },
+          { role: 'system', content: buildAckSystemPrompt(bot, memories) },
           { role: 'user', content },
         ],
         max_tokens: ACK_MAX_TOKENS,
@@ -593,7 +696,7 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     return await poll();
   };
 
-  const executeTask = async ({ botId, taskId, conversationId, prompt }: ScheduledTask): Promise<void> => {
+  const executeTask = async ({ botId, taskId, conversationId, prompt, userContent }: ScheduledTask): Promise<void> => {
     let succeeded = false;
     try {
       manager.updateTaskStatus({ id: taskId, status: 'running' });
@@ -601,8 +704,14 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
       await backend.sendConversationMessage(conversationId, prompt);
       const content = await waitForTaskResult(conversationId);
       manager.updateTaskStatus({ id: taskId, status: 'done' });
-      manager.appendMessage({ botId, role: 'bot', content, taskId: conversationId });
+      const resultMessage = manager.appendMessage({ botId, role: 'bot', content, taskId: conversationId });
       succeeded = true;
+      void extractMemories({
+        botId,
+        userContent,
+        assistantContent: content,
+        sourceMessageId: resultMessage.id,
+      });
     } catch (error) {
       try {
         manager.updateTaskStatus({ id: taskId, status: 'failed' });
@@ -662,7 +771,8 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
     manager.setStatus(botId, 'thinking');
 
     const providers = await loadProviders();
-    const ack = await generateAck(bot, content, providers);
+    const memories = await recallMemoriesSafely(botId, content);
+    const ack = await generateAck(bot, content, providers, memories);
     const ackMessage = manager.appendMessage({ botId, role: ack.role, content: ack.content });
     manager.setStatus(botId, 'working');
 
@@ -689,7 +799,8 @@ export function createBotOrchestrator(manager: BotManager, deps: BotOrchestrator
       botId,
       taskId: conversationId,
       conversationId,
-      prompt: buildTaskPrompt(bot, content),
+      prompt: buildTaskPrompt(bot, content, memories),
+      userContent: content,
     });
     return { ackMessageId: ackMessage.id, taskId: conversationId };
   };

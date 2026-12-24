@@ -50,7 +50,7 @@ function getColumnNames(driver: TestSqliteDriver, table: string): string[] {
 
 describe('bots database migration', () => {
   it('bumps the schema version to include the bots migration', () => {
-    expect(CURRENT_DB_VERSION).toBe(28);
+    expect(CURRENT_DB_VERSION).toBe(29);
   });
 
   it('creates bots tables and indexes in the baseline schema', () => {
@@ -84,6 +84,8 @@ describe('bots database migration', () => {
         'role',
         'content',
         'task_id',
+        'kind',
+        'meta',
         'created_at',
       ]);
       expect(getColumnNames(driver, 'bot_tasks')).toEqual(['id', 'bot_id', 'title', 'status', 'created_at']);
@@ -104,9 +106,53 @@ describe('bots database migration', () => {
       runMigrations(driver, 26, CURRENT_DB_VERSION);
       setDatabaseVersion(driver, CURRENT_DB_VERSION);
 
-      expect(getDatabaseVersion(driver)).toBe(28);
+      expect(getDatabaseVersion(driver)).toBe(29);
       expect(listBotTables(driver)).toEqual(BOT_TABLES);
       expect(listBotIndexes(driver)).toHaveLength(4);
+      expect(getColumnNames(driver, 'bot_messages')).toContain('kind');
+      expect(getColumnNames(driver, 'bot_messages')).toContain('meta');
+    } finally {
+      driver.close();
+    }
+  });
+
+  it('migrates v28 bot_messages rows with a text kind default and nullable meta', () => {
+    const driver = new TestSqliteDriver();
+    try {
+      initSchema(driver);
+      driver.exec('DROP TABLE bot_messages');
+      driver.exec(`CREATE TABLE bot_messages (
+        id TEXT PRIMARY KEY,
+        bot_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        task_id TEXT,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
+      )`);
+      driver
+        .prepare(
+          `INSERT INTO bots (id, name, emoji, goal, status, pinned, hidden, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run('bot-1', 'Legacy', '🤖', 'Goal', 'idle', 0, 0, 100, 100);
+      driver
+        .prepare('INSERT INTO bot_messages (id, bot_id, role, content, task_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run('legacy-message', 'bot-1', 'user', 'Legacy text', null, 100);
+      setDatabaseVersion(driver, 28);
+
+      runMigrations(driver, 28, 29);
+      setDatabaseVersion(driver, 29);
+
+      expect(getDatabaseVersion(driver)).toBe(29);
+      const row = driver.prepare('SELECT kind, meta FROM bot_messages WHERE id = ?').get('legacy-message') as {
+        kind: string;
+        meta: string | null;
+      };
+      expect(row).toEqual({ kind: 'text', meta: null });
+
+      // Re-running v29 must be a no-op (idempotent guards).
+      expect(() => runMigrations(driver, 28, 29)).not.toThrow();
     } finally {
       driver.close();
     }

@@ -1587,6 +1587,53 @@ export type BotMessagesChangedEvent = {
   botId: string;
 };
 
+export type BotVaultItemKind = 'login' | 'secret' | 'card' | 'contact';
+
+export type BotVaultItemSummary = {
+  id: string;
+  kind: BotVaultItemKind;
+  label: string;
+  hint?: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type BotEmailEndpointConfig = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  vaultItemId?: string;
+};
+
+export type BotEmailEndpointInput = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+};
+
+export type BotEmailConfig = {
+  enabled: boolean;
+  imap: BotEmailEndpointConfig;
+  smtp: BotEmailEndpointConfig;
+  pollIntervalSec: number;
+  lastError?: string;
+};
+
+export type BotEmailConfigInput = {
+  enabled?: boolean;
+  imap: BotEmailEndpointInput;
+  smtp: BotEmailEndpointInput;
+  pollIntervalSec: number;
+};
+
+export type BotEmailVerifyResult = {
+  imap: boolean;
+  smtp: boolean;
+  detail?: string;
+};
+
 export const bots = {
   list: bridge.buildProvider<Bot[], void>('bots.list'),
   create: bridge.buildProvider<Bot, { name: string; emoji: string; label?: string; goal: string; model_id?: string }>(
@@ -1599,8 +1646,48 @@ export const bots = {
     'bots.sendMessage'
   ),
   getTasks: bridge.buildProvider<BotTask[], { botId: string }>('bots.getTasks'),
+  listVaultItems: bridge.buildProvider<BotVaultItemSummary[], void>('bots.listVaultItems'),
+  createVaultItem: bridge.buildProvider<
+    { id: string },
+    {
+      kind: BotVaultItemKind;
+      label: string;
+      hint?: string;
+      fields: Record<string, string>;
+    }
+  >('bots.createVaultItem'),
+  updateVaultItem: bridge.buildProvider<
+    void,
+    {
+      id: string;
+      label?: string;
+      hint?: string | null;
+      fields?: Record<string, string>;
+    }
+  >('bots.updateVaultItem'),
+  deleteVaultItem: bridge.buildProvider<void, { id: string }>('bots.deleteVaultItem'),
+  revealVaultItem: bridge.buildProvider<Record<string, string>, { id: string }>('bots.revealVaultItem'),
+  submitSecureForm: bridge.buildProvider<
+    void,
+    {
+      messageId: string;
+      fields: Record<string, string>;
+      saveToVault: boolean;
+    }
+  >('bots.submitSecureForm'),
+  getEmailConfig: bridge.buildProvider<BotEmailConfig | null, { botId: string }>('bots.getEmailConfig'),
+  setEmailConfig: bridge.buildProvider<
+    BotEmailVerifyResult,
+    {
+      botId: string;
+      config: BotEmailConfigInput;
+      imapPassword?: string;
+      smtpPassword?: string;
+    }
+  >('bots.setEmailConfig'),
   statusChanged: bridge.buildEmitter<BotStatusChangedEvent>('bots.statusChanged'),
   messagesChanged: bridge.buildEmitter<BotMessagesChangedEvent>('bots.messagesChanged'),
+  vaultChanged: bridge.buildEmitter<Record<string, never>>('bots.vaultChanged'),
 };
 
 // ---------------------------------------------------------------------------

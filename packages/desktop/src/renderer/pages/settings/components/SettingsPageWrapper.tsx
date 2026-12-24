@@ -17,6 +17,7 @@ import {
   Info,
   Lightning,
   LinkCloud,
+  Lock,
   Puzzle,
   Robot,
   System,
@@ -64,6 +65,12 @@ export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): 
       label: t('settings.tools', { defaultValue: 'Tools' }),
       icon: <Toolkit theme='outline' size='16' />,
       path: 'tools',
+    },
+    vault: {
+      id: 'vault',
+      label: t('settings.vault.title'),
+      icon: <Lock theme='outline' size='16' />,
+      path: 'vault',
     },
     appearance: {
       id: 'appearance',

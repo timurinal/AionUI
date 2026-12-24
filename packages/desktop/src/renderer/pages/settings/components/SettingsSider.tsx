@@ -12,6 +12,7 @@ import {
   Info,
   Lightning,
   LinkCloud,
+  Lock,
   Puzzle,
   Speed,
   System,
@@ -30,6 +31,7 @@ export const BUILTIN_TAB_IDS = [
   'model',
   'skills',
   'tools',
+  'vault',
   'appearance',
   'webui',
   'pet',
@@ -103,6 +105,12 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
         label: t('settings.tools', { defaultValue: 'Tools' }),
         icon: <Toolkit />,
         path: 'tools',
+      },
+      vault: {
+        id: 'vault',
+        label: t('settings.vault.title'),
+        icon: <Lock />,
+        path: 'vault',
       },
       appearance: { id: 'appearance', label: t('settings.appearancePanel'), icon: <Computer />, path: 'appearance' },
       webui: {

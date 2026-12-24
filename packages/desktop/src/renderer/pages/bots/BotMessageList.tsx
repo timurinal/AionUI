@@ -11,16 +11,43 @@ import classNames from 'classnames';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import SecureFormCard, { type SecureFormMeta, type SecureFormStatus } from './SecureFormCard';
 
 type BotMessageListProps = {
   messages: BotMessage[];
   working: boolean;
   thinking: boolean;
+  onRefreshMessages?: () => void | Promise<void>;
 };
 
 const WORKING_DOT_DELAYS = ['0ms', '150ms', '300ms'];
 
-const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thinking }) => {
+const parseSecureFormMeta = (message: BotMessage): SecureFormMeta | null => {
+  const record = message as BotMessage & { kind?: unknown; meta?: unknown };
+  const kind = 'kind' in record ? record.kind : 'text';
+  if (kind !== 'secure_form') return null;
+
+  let rawMeta: unknown = record.meta;
+  if (typeof rawMeta === 'string') {
+    try {
+      rawMeta = JSON.parse(rawMeta) as unknown;
+    } catch {
+      rawMeta = undefined;
+    }
+  }
+  const meta =
+    rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? (rawMeta as Record<string, unknown>) : {};
+  const rawStatus = meta.status;
+  const status: SecureFormStatus = rawStatus === 'stored' || rawStatus === 'denied' ? rawStatus : 'pending';
+
+  return {
+    alias: typeof meta.alias === 'string' ? meta.alias : '',
+    reason: typeof meta.reason === 'string' ? meta.reason : '',
+    status,
+  };
+};
+
+const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thinking, onRefreshMessages }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const endRef = useRef<HTMLDivElement>(null);
@@ -41,6 +68,15 @@ const BotMessageList: React.FC<BotMessageListProps> = ({ messages, working, thin
           </div>
         )}
         {messages.map((message) => {
+          const secureFormMeta = parseSecureFormMeta(message);
+          if (secureFormMeta) {
+            return (
+              <div key={message.id} data-testid={`bot-message-${message.id}`} className='flex justify-center'>
+                <SecureFormCard messageId={message.id} meta={secureFormMeta} onRefresh={onRefreshMessages} />
+              </div>
+            );
+          }
+
           if (message.role === 'system') {
             return (
               <div key={message.id} className='flex justify-center' data-testid={`bot-message-${message.id}`}>

@@ -784,6 +784,24 @@ const handleAppReady = async (): Promise<void> => {
     }
   }
 
+  /**
+   * Start the localhost personal API server and publish its URL/token into our
+   * env. Like the CDP bridge above this MUST run before startBackendOrExit():
+   * aioncore inherits process.env at spawn time, and the built-in personal MCP
+   * server is aioncore's child that reads AIONUI_PERSONAL_API_URL/TOKEN.
+   */
+  try {
+    const { startPersonalApi } = await import('./process/services/bots/personalApi');
+    const personalApi = await startPersonalApi();
+    console.log(`[PersonalAPI] Listening on 127.0.0.1:${personalApi.port} (token required)`);
+    app.once('will-quit', () => {
+      void personalApi.close();
+    });
+    mark('personalApi');
+  } catch (error) {
+    console.error('[PersonalAPI] Failed to start localhost server; personal tools stay off.', error);
+  }
+
   const debugBackendStartupFailure = resolveDebugBackendStartupFailure();
   if (debugBackendStartupFailure) {
     applyDebugBackendStartupFailure(debugBackendStartupFailure);
@@ -854,6 +872,19 @@ const handleAppReady = async (): Promise<void> => {
         return;
       }
     }
+  }
+
+  try {
+    const { startEmailPolling } = await import('./process/services/email/emailManager');
+    await startEmailPolling();
+    mark('emailPolling');
+    app.once('will-quit', () => {
+      void import('./process/services/email/emailManager').then(({ closeEmailManager }) => {
+        closeEmailManager();
+      });
+    });
+  } catch (error) {
+    console.warn('[Email] Failed to start email polling:', error);
   }
 
   // One-shot backend migrations are deferred until after the renderer finishes

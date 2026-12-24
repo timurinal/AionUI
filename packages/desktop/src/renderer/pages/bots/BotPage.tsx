@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import BotComposer from './BotComposer';
 import BotEditModal from './BotEditModal';
+import BotEmailModal from './BotEmailModal';
 import BotHeader from './BotHeader';
 import BotMessageList from './BotMessageList';
 import { isBotWorking } from './botPresets';
@@ -30,6 +31,7 @@ const BotPage: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [editVisible, setEditVisible] = useState(false);
+  const [emailVisible, setEmailVisible] = useState(false);
 
   const loadMessages = useCallback(async () => {
     if (!botId) return;
@@ -182,13 +184,19 @@ const BotPage: React.FC = () => {
         onToggleHidden={handleToggleHidden}
         onEdit={() => setEditVisible(true)}
         onDelete={handleDelete}
+        onConnectEmail={() => setEmailVisible(true)}
       />
       {messagesLoading ? (
         <div className='flex flex-1 items-center justify-center'>
           <Spin loading />
         </div>
       ) : (
-        <BotMessageList messages={visibleMessages} working={working} thinking={bot.status === 'thinking'} />
+        <BotMessageList
+          messages={visibleMessages}
+          working={working}
+          thinking={bot.status === 'thinking'}
+          onRefreshMessages={loadMessages}
+        />
       )}
       <BotComposer
         value={draft}
@@ -208,6 +216,7 @@ const BotPage: React.FC = () => {
           void mutateBots();
         }}
       />
+      <BotEmailModal visible={emailVisible} botId={bot.id} onClose={() => setEmailVisible(false)} />
     </div>
   );
 };

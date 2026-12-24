@@ -6,7 +6,7 @@
 
 import type { Bot } from '@/common/types/bot';
 import { Button, Dropdown, Input, Menu } from '@arco-design/web-react';
-import { DeleteOne, EditOne, MoreOne, PreviewCloseOne, PreviewOpen, Pushpin } from '@icon-park/react';
+import { DeleteOne, EditOne, Mail, MoreOne, PreviewCloseOne, PreviewOpen, Pushpin } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,9 +19,18 @@ type BotHeaderProps = {
   onToggleHidden: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onConnectEmail: () => void;
 };
 
-const BotHeader: React.FC<BotHeaderProps> = ({ bot, onLabelChange, onTogglePin, onToggleHidden, onEdit, onDelete }) => {
+const BotHeader: React.FC<BotHeaderProps> = ({
+  bot,
+  onLabelChange,
+  onTogglePin,
+  onToggleHidden,
+  onEdit,
+  onDelete,
+  onConnectEmail,
+}) => {
   const { t } = useTranslation();
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState(bot.label ?? '');
@@ -56,6 +65,7 @@ const BotHeader: React.FC<BotHeaderProps> = ({ bot, onLabelChange, onTogglePin, 
       onClickMenuItem={(key) => {
         if (key === 'pin') onTogglePin();
         else if (key === 'hide') onToggleHidden();
+        else if (key === 'email') onConnectEmail();
         else if (key === 'edit') onEdit();
         else if (key === 'delete') onDelete();
       }}
@@ -70,6 +80,12 @@ const BotHeader: React.FC<BotHeaderProps> = ({ bot, onLabelChange, onTogglePin, 
         <div className='flex items-center gap-8px'>
           {bot.hidden ? <PreviewOpen theme='outline' size='14' /> : <PreviewCloseOne theme='outline' size='14' />}
           <span>{bot.hidden ? t('bots.page.show') : t('bots.page.hide')}</span>
+        </div>
+      </Menu.Item>
+      <Menu.Item key='email'>
+        <div className='flex items-center gap-8px'>
+          <Mail theme='outline' size='14' />
+          <span>{t('bots.email.menuLabel')}</span>
         </div>
       </Menu.Item>
       <Menu.Item key='edit'>

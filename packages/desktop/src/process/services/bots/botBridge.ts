@@ -5,15 +5,22 @@
  */
 
 import { ipcBridge } from '@/common';
-import { getBotManager } from './botManager';
+import { getBotDatabase, getBotManager } from './botManager';
 import { createBotOrchestrator, type BotOrchestrator } from './botOrchestrator';
+import { createBotMemoryManager } from './memoryService';
+import { submitSecureForm } from './secureFormService';
+import { getEmailManager } from '@process/services/email/emailManager';
+import { getVaultService } from '@process/services/vault/vaultService';
 
 let orchestratorPromise: Promise<BotOrchestrator> | null = null;
 
 function getBotOrchestrator(): Promise<BotOrchestrator> {
   if (!orchestratorPromise) {
-    orchestratorPromise = getBotManager()
-      .then((manager) => createBotOrchestrator(manager))
+    orchestratorPromise = Promise.all([getBotManager(), getBotDatabase()])
+      .then(([manager, db]) => {
+        const memory = createBotMemoryManager(db);
+        return createBotOrchestrator(manager, { memory });
+      })
       .catch((error: unknown) => {
         orchestratorPromise = null;
         throw error;
@@ -21,6 +28,10 @@ function getBotOrchestrator(): Promise<BotOrchestrator> {
   }
   return orchestratorPromise;
 }
+
+const emitVaultChanged = (): void => {
+  ipcBridge.bots.vaultChanged.emit({});
+};
 
 /**
  * Register main-process handlers for the app-side bots bridge.
@@ -59,5 +70,58 @@ export function initBotsBridge(): void {
   ipcBridge.bots.getTasks.provider(async (params) => {
     const manager = await getBotManager();
     return manager.getTasks(params);
+  });
+
+  ipcBridge.bots.listVaultItems.provider(async () => {
+    const vault = await getVaultService();
+    return vault.listVaultItems();
+  });
+
+  ipcBridge.bots.createVaultItem.provider(async (params) => {
+    const vault = await getVaultService();
+    const created = vault.createVaultItem({
+      kind: params.kind,
+      label: params.label,
+      ...(params.hint !== undefined ? { hint: params.hint } : {}),
+      fields: params.fields,
+    });
+    emitVaultChanged();
+    return { id: created.id };
+  });
+
+  ipcBridge.bots.updateVaultItem.provider(async (params) => {
+    const vault = await getVaultService();
+    vault.updateVaultItem(params.id, {
+      ...(params.label !== undefined ? { label: params.label } : {}),
+      ...(params.hint !== undefined ? { hint: params.hint } : {}),
+      ...(params.fields !== undefined ? { fields: params.fields } : {}),
+    });
+    emitVaultChanged();
+  });
+
+  ipcBridge.bots.deleteVaultItem.provider(async ({ id }) => {
+    const vault = await getVaultService();
+    vault.deleteVaultItem(id);
+    emitVaultChanged();
+  });
+
+  ipcBridge.bots.revealVaultItem.provider(async ({ id }) => {
+    const vault = await getVaultService();
+    return vault.revealVaultItem(id);
+  });
+
+  ipcBridge.bots.submitSecureForm.provider(async (params) => {
+    const [manager, vault] = await Promise.all([getBotManager(), getVaultService()]);
+    submitSecureForm({ botManager: manager, vault, onVaultChanged: emitVaultChanged }, params);
+  });
+
+  ipcBridge.bots.getEmailConfig.provider(async ({ botId }) => {
+    const manager = await getEmailManager();
+    return manager.getEmailConfig({ botId });
+  });
+
+  ipcBridge.bots.setEmailConfig.provider(async (params) => {
+    const manager = await getEmailManager();
+    return await manager.setEmailConfig(params);
   });
 }

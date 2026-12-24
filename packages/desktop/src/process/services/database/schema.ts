@@ -156,6 +156,8 @@ export function initSchema(db: ISqliteDriver): void {
     role TEXT NOT NULL,
     content TEXT NOT NULL,
     task_id TEXT,
+    kind TEXT NOT NULL DEFAULT 'text',
+    meta TEXT,
     created_at INTEGER NOT NULL,
     FOREIGN KEY (bot_id) REFERENCES bots(id) ON DELETE CASCADE
   )`);
@@ -249,4 +251,4 @@ export function setDatabaseVersion(db: ISqliteDriver, version: number): void {
  * Current database schema version
  * Update this when adding new migrations in migrations.ts
  */
-export const CURRENT_DB_VERSION = 28;
+export const CURRENT_DB_VERSION = 29;

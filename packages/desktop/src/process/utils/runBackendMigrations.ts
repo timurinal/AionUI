@@ -9,7 +9,7 @@ import { migrateConfigStorage, migrateLegacyMcpConfigToDb, migrateProviders } fr
 import { httpRequest } from '@/common/adapter/httpBridge';
 import { mcpService } from '@/common/adapter/ipcBridge';
 import type { ImageGenerationModelSetting } from '@/common/config/clientSettings';
-import { BUILTIN_BROWSER_MCP_NAME } from '@/common/config/constants';
+import { BUILTIN_BROWSER_MCP_NAME, BUILTIN_PERSONAL_MCP_NAME } from '@/common/config/constants';
 import {
   removeImageGenerationEnvKeys,
   resolveImageGenerationMcpEnv,
@@ -38,6 +38,7 @@ const BUILTIN_CHROME_DEVTOOLS_NAME = 'chrome-devtools';
  * happens in the side preview panel where the user can watch it.
  */
 const BUILTIN_BROWSER_SCRIPT = 'builtin-mcp-browser';
+const BUILTIN_PERSONAL_SCRIPT = 'builtin-mcp-personal';
 
 const LEGACY_BACKEND_CLIENT_PREFERENCE_KEYS = [
   'assistants',
@@ -200,6 +201,28 @@ function buildBuiltinBrowserServer(): McpImportServer {
   };
 }
 
+function buildBuiltinPersonalServer(): McpImportServer {
+  const scriptPath = getBuiltinMcpScriptPath(BUILTIN_PERSONAL_SCRIPT);
+  const serverConfig = {
+    command: 'node',
+    args: [scriptPath],
+  };
+
+  return {
+    name: BUILTIN_PERSONAL_MCP_NAME,
+    description:
+      'Built-in personal assistant tools: memory search, email access, and credential requests handled securely by the app.',
+    enabled: true,
+    builtin: true,
+    transport: {
+      type: 'stdio',
+      command: serverConfig.command,
+      args: serverConfig.args,
+    },
+    original_json: JSON.stringify({ mcpServers: { [BUILTIN_PERSONAL_MCP_NAME]: serverConfig } }, null, 2),
+  };
+}
+
 function buildDefaultMcpServers(): McpImportServer[] {
   const chromeConfig = {
     command: 'npx',
@@ -220,6 +243,7 @@ function buildDefaultMcpServers(): McpImportServer[] {
       original_json: JSON.stringify({ mcpServers: { [BUILTIN_CHROME_DEVTOOLS_NAME]: chromeConfig } }, null, 2),
     },
     buildBuiltinBrowserServer(),
+    buildBuiltinPersonalServer(),
   ];
 }
 
@@ -431,6 +455,31 @@ async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<vo
         },
       });
       browserServerUpdated = true;
+    }
+  }
+
+  const existingPersonalServer = existing.find((server) => server.name === BUILTIN_PERSONAL_MCP_NAME);
+  if (existingPersonalServer) {
+    const desiredPersonalServer = buildBuiltinPersonalServer();
+    const personalTransportChanged = !isSameStdioTransport(
+      existingPersonalServer.transport,
+      desiredPersonalServer.transport
+    );
+    const personalJsonChanged = existingPersonalServer.original_json !== desiredPersonalServer.original_json;
+    if (personalTransportChanged || personalJsonChanged) {
+      console.info(
+        '[Migration] personal MCP path drifted, server id: %s, transport changed: %s, json changed: %s',
+        existingPersonalServer.id,
+        personalTransportChanged ? 'yes' : 'no',
+        personalJsonChanged ? 'yes' : 'no'
+      );
+      await mcpService.updateServer.invoke({
+        id: existingPersonalServer.id,
+        data: {
+          transport: desiredPersonalServer.transport,
+          original_json: desiredPersonalServer.original_json,
+        },
+      });
     }
   }
 
