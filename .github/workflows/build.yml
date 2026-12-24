@@ -106,11 +106,23 @@ jobs:
           ELECTRON_CACHE: ${{ runner.temp }}/.cache/electron
           ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/.cache/electron-builder
 
+      # electron-builder output location varies with config resolution; stage
+      # installers from every known output dir before uploading.
+      - name: Stage installer artifacts
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          find out packages/desktop/out -maxdepth 1 -type f \
+            \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' -o -name '*.deb' \
+               -o -name '*.AppImage' -o -name '*.blockmap' -o -name 'latest*.yml' \) \
+            -exec cp {} artifacts/ \; 2>/dev/null || true
+          ls -lh artifacts/
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}
-          path: ${{ matrix.artifact-globs }}
+          path: artifacts
           if-no-files-found: error
           retention-days: 14
 
