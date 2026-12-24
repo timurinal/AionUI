@@ -50,7 +50,6 @@ import { SWRConfig } from 'swr';
 import type { TFunction } from 'i18next';
 
 // Context providers
-import { AuthProvider } from './hooks/context/AuthContext';
 import { FeedbackProvider } from './hooks/context/FeedbackContext';
 import { ThemeProvider } from './hooks/context/ThemeContext';
 import { PreviewProvider } from './pages/conversation/Preview/context/PreviewContext';
@@ -103,7 +102,6 @@ import GpuAutoDisableNotice from './components/layout/GpuAutoDisableNotice';
 import Layout from './components/layout/Layout';
 import Router from './components/layout/Router';
 import Sider from './components/layout/Sider';
-import { useAuth } from './hooks/context/AuthContext';
 import { ConversationHistoryProvider } from './hooks/context/ConversationHistoryContext';
 import HOC from './utils/ui/HOC';
 import type { BackendStartupFailureInfo } from '@/common/types/platform/electron';
@@ -302,24 +300,20 @@ const AppProviders: React.FC<PropsWithChildren> = ({ children }) =>
     SWRConfig,
     { value: SWR_DEFAULTS },
     React.createElement(
-      AuthProvider,
+      ThemeProvider,
       null,
       React.createElement(
-        ThemeProvider,
+        PreviewProvider,
         null,
         React.createElement(
-          PreviewProvider,
+          FeedbackProvider,
           null,
           React.createElement(
-            FeedbackProvider,
+            React.Fragment,
             null,
-            React.createElement(
-              React.Fragment,
-              null,
-              React.createElement(RuntimeFailureDialogs, null),
-              React.createElement(GpuAutoDisableNotice, null),
-              children
-            )
+            React.createElement(RuntimeFailureDialogs, null),
+            React.createElement(GpuAutoDisableNotice, null),
+            children
           )
         )
       )
@@ -340,20 +334,17 @@ const Config: React.FC<PropsWithChildren> = ({ children }) => {
 };
 
 const Main = () => {
-  const { ready } = useAuth();
   const [configReady, setConfigReady] = useState(false);
 
   useEffect(() => {
-    if (!ready) return;
     void bootstrapRendererConfig().finally(() => setConfigReady(true));
-  }, [ready]);
+  }, []);
 
   useEffect(() => {
-    if (!ready) return;
     void repairAllCronJobTimeZonesOnce();
-  }, [ready]);
+  }, []);
 
-  if (!ready || !configReady) {
+  if (!configReady) {
     return null;
   }
 

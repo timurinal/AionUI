@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "QRコードの生成に失敗しました",
   "webui.accountInfo": "アカウント情報",
   "webui.username": "ユーザー名",
-  "webui.initialPassword": "初期パスワード",
-  "webui.initialPasswordDesc": "初回起動時に生成されたパスワード、変更してください",
   "webui.changePassword": "パスワードを変更",
   "webui.currentPassword": "現在のパスワード",
   "webui.currentPasswordPlaceholder": "現在のパスワードを入力",

@@ -15,12 +15,7 @@
  */
 
 import { ipcBridge } from '@/common';
-import {
-  startDesktopWebUI,
-  stopDesktopWebUI,
-  getDesktopWebUIStatus,
-  setDesktopWebUIInitialPassword,
-} from '@process/utils/webuiConfig';
+import { startDesktopWebUI, stopDesktopWebUI, getDesktopWebUIStatus } from '@process/utils/webuiConfig';
 
 type AdminUsernameResult = { username?: string };
 
@@ -41,41 +36,6 @@ async function fetchAdminUsername(): Promise<string> {
   }
 }
 
-/**
- * On first Enable-WebUI click after a fresh install, the backend's users table
- * holds the seeded `system_default_user` row with an empty password_hash.
- * Probe /api/auth/status; if `needs_setup === true`, ask backend to generate
- * and persist a random password, then stash the plaintext for Settings to show
- * once. When the backend already has credentials (upgrade path handled by
- * ensureAdminUser, or a prior Enable-WebUI), this is a no-op.
- */
-async function maybeSeedInitialPassword(): Promise<void> {
-  const port = getBackendPort();
-  if (!port) {
-    throw new Error('[WebUI] Cannot start: aioncore is not running (globalThis.__backendPort unset)');
-  }
-  const statusRes = await fetch(`http://127.0.0.1:${port}/api/auth/status`);
-  if (!statusRes.ok) {
-    throw new Error(`[WebUI] /api/auth/status returned ${statusRes.status}`);
-  }
-  const statusJson = (await statusRes.json()) as { needs_setup?: boolean; data?: { needs_setup?: boolean } };
-  const needsSetup = statusJson.needs_setup ?? statusJson.data?.needs_setup ?? false;
-  if (!needsSetup) {
-    setDesktopWebUIInitialPassword(undefined);
-    return;
-  }
-  const resetRes = await fetch(`http://127.0.0.1:${port}/api/webui/reset-password`, { method: 'POST' });
-  if (!resetRes.ok) {
-    throw new Error(`[WebUI] /api/webui/reset-password returned ${resetRes.status}`);
-  }
-  const resetJson = (await resetRes.json()) as { data?: { new_password?: string }; new_password?: string };
-  const newPassword = resetJson.data?.new_password ?? resetJson.new_password;
-  if (!newPassword) {
-    throw new Error('[WebUI] /api/webui/reset-password returned no new_password');
-  }
-  setDesktopWebUIInitialPassword(newPassword);
-}
-
 export function initWebuiBridge(): void {
   ipcBridge.webui.getStatus.provider(async () => {
     const snapshot = getDesktopWebUIStatus();
@@ -84,7 +44,6 @@ export function initWebuiBridge(): void {
   });
 
   ipcBridge.webui.start.provider(async (params) => {
-    await maybeSeedInitialPassword();
     const handle = await startDesktopWebUI({
       port: params?.port,
       allowRemote: params?.allowRemote,
@@ -95,7 +54,6 @@ export function initWebuiBridge(): void {
       localUrl: handle.localUrl,
       networkUrl: handle.networkUrl,
       lanIP: handle.lanIP,
-      initialPassword: handle.initialPassword,
     });
     return handle;
   });

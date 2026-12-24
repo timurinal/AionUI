@@ -100,7 +100,7 @@ if (!gotTheLock) {
       handleDeepLinkUrl(deepLinkUrl);
     }
     // Focus existing window or recreate one if needed.
-    if (isWebUIMode || isResetPasswordMode) {
+    if (isWebUIMode) {
       return;
     }
 
@@ -197,7 +197,6 @@ const hasCommand = (cmd: string) => process.argv.includes(cmd);
 
 const isWebUIMode = hasSwitch('webui');
 const isRemoteMode = hasSwitch('remote');
-const isResetPasswordMode = hasCommand('--resetpass');
 const isVersionMode = hasCommand('--version') || hasCommand('-v');
 
 // Flag to distinguish intentional quit from unexpected exit in WebUI mode
@@ -228,7 +227,6 @@ let backendStartupFailed = false;
 let backendStartupFailureInfo: BackendStartupFailureInfo | null = null;
 let rendererInitialLanguage: string | null = null;
 let backendMigrationsScheduled = false;
-let ensureAdminUserPromise: Promise<void> | null = null;
 
 ipcMain.on('get-backend-port', (event) => {
   event.returnValue = backendManager.port;
@@ -367,20 +365,6 @@ function exposeBackendPort(backendPort: number): void {
   (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort = backendPort;
 }
 
-function ensureAdminUserOnce(backendPort: number): Promise<void> {
-  if (!ensureAdminUserPromise) {
-    ensureAdminUserPromise = (async () => {
-      try {
-        const { ensureAdminUser } = await import('./process/utils/ensureAdminUser');
-        await ensureAdminUser(backendPort);
-      } catch (err) {
-        console.error('[WebUI] ensureAdminUser failed:', err);
-      }
-    })();
-  }
-  return ensureAdminUserPromise;
-}
-
 function markBackendReady(backendPort: number, source: string): void {
   if (backendStartedOk) return;
   console.log(`[AionUi] ${source} ready (port=${backendPort})`);
@@ -392,7 +376,6 @@ function markBackendReady(backendPort: number, source: string): void {
   (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed = false;
   // Backend is ready: tell the renderer to drop any "starting" view and show the App.
   broadcastBackendStartupState(null);
-  void ensureAdminUserOnce(backendPort);
   scheduleBackendMigrations();
 }
 
@@ -401,7 +384,7 @@ function resolveDebugBackendStartupFailure(): BackendStartupFailureInfo | null {
   if (!reason) {
     return null;
   }
-  if ((app.isPackaged && !isE2ETestMode) || isWebUIMode || isResetPasswordMode) {
+  if ((app.isPackaged && !isE2ETestMode) || isWebUIMode) {
     console.warn('[AionUi] Ignoring AIONUI_DEBUG_BACKEND_STARTUP_FAILURE outside desktop dev/e2e mode.');
     return null;
   }
@@ -556,16 +539,10 @@ const createWindow = ({ showOnReady = true }: { showOnReady?: boolean } = {}): v
         autoUpdaterService.setBeforeQuitAndInstall(async () => {
           await backendManager.stop();
         });
-        // Check for updates after 3 seconds delay. Skipped in the discontinued
-        // build: AionUi's final version guides users to the website instead of
-        // auto-checking, so startup stays silent. The flag is a compile-time
-        // literal, so this branch is tree-shaken out of non-discontinued builds.
-        // 3秒后检查更新。停更版启动静默，不做应用内检测。
-        if (!process.env.IS_DISCONTINUED_BUILD) {
-          setTimeout(() => {
-            void autoUpdaterService.checkForUpdatesAndNotify();
-          }, 3000);
-        }
+        // Check for updates after 3 seconds delay.
+        setTimeout(() => {
+          void autoUpdaterService.checkForUpdatesAndNotify();
+        }, 3000);
       })
       .catch((error) => {
         console.error('[App] Failed to initialize autoUpdaterService:', error);
@@ -834,7 +811,7 @@ const handleAppReady = async (): Promise<void> => {
             logDir: sysDir.logDir,
           },
           {
-            allowPendingOnHealthTimeout: !(isWebUIMode || isResetPasswordMode),
+            allowPendingOnHealthTimeout: !isWebUIMode,
             onHealthTimeout: async (error) => {
               markBackendStartupFailed(error);
               // Hard rule: while the process is still alive, a health timeout is a
@@ -869,21 +846,13 @@ const handleAppReady = async (): Promise<void> => {
         await captureBackendStartupFailure(error);
       },
       exitApp: (code) => app.exit(code),
-      exitOnFailure: isWebUIMode || isResetPasswordMode,
+      exitOnFailure: isWebUIMode,
       logError: console.error,
     });
     if (!backendStartup.ok) {
-      if (isWebUIMode || isResetPasswordMode) {
+      if (isWebUIMode) {
         return;
       }
-    }
-
-    // One-shot WebUI admin credential migration. Must run after the backend is
-    // up (__backendPort set) and before any mode branch below that might log the
-    // user in. Swallows its own errors; the next boot retries.
-    const bootBackendPort = (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort;
-    if (backendStartedOk && bootBackendPort) {
-      await ensureAdminUserOnce(bootBackendPort);
     }
   }
 
@@ -908,19 +877,7 @@ const handleAppReady = async (): Promise<void> => {
     loadSavedWindowBounds(undefined);
   }
 
-  if (isResetPasswordMode) {
-    // Handle password reset without creating window
-    try {
-      const { resetPasswordCLI, resolveResetPasswordUsername } = await import('./process/utils/resetPasswordCLI');
-      const username = resolveResetPasswordUsername(process.argv);
-
-      await resetPasswordCLI(username);
-
-      app.quit();
-    } catch {
-      app.exit(1);
-    }
-  } else if (isWebUIMode) {
+  if (isWebUIMode) {
     const userConfigInfo = loadUserWebUIConfig();
     if (userConfigInfo.exists && userConfigInfo.path) {
       // Config file loaded from user directory
@@ -942,9 +899,7 @@ const handleAppReady = async (): Promise<void> => {
           isPackaged: app.isPackaged,
           resourcesPath: app.getAppPath(),
           // Same reason as dataDir below: webui.config.json must live next to
-          // the DB under the CLI-safe symlink path, so every password-change
-          // entry point (CLI --resetpass, settings-toggle IPC, browser login)
-          // reads the same file.
+          // the DB under the CLI-safe symlink path.
           userDataPath: getDataPath(),
         },
         staticDir: path.join(__dirname, '../renderer'),
@@ -1079,7 +1034,7 @@ if (process.defaultApp) {
 app.on('open-url', (event, url) => {
   event.preventDefault();
   handleDeepLinkUrl(url);
-  if (isWebUIMode || isResetPasswordMode || !app.isReady()) {
+  if (isWebUIMode || !app.isReady()) {
     return;
   }
   // Focus existing window so user sees the result

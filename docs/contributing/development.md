@@ -149,7 +149,6 @@ Use the Rust MSVC toolchain and install Microsoft C++ Build Tools. After install
 | `bun run webui:remote`      | Start in WebUI mode with remote access enabled                                                                 |
 | `bun run webui:prod`        | Start WebUI in production mode                                                                                 |
 | `bun run webui:prod:remote` | Start WebUI in production mode with remote access                                                              |
-| `bun run resetpass`         | Reset user password via CLI                                                                                    |
 
 ### Build & Distribution
 
@@ -180,8 +179,6 @@ Use the Rust MSVC toolchain and install Microsoft C++ Build Tools. After install
 | `bun run server:start:remote`      | Run standalone server with remote access                    |
 | `bun run server:start:prod`        | Run standalone server in production mode                    |
 | `bun run server:start:prod:remote` | Run standalone server in production mode with remote access |
-| `bun run server:resetpass`         | Reset password via standalone server CLI                    |
-| `bun run server:resetpass:prod`    | Reset password via standalone server CLI (production)       |
 
 ### Code Quality
 

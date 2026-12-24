@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "產生 QR 碼失敗",
   "webui.accountInfo": "帳戶資訊",
   "webui.username": "使用者名稱",
-  "webui.initialPassword": "初始密碼",
-  "webui.initialPasswordDesc": "首次啟動時產生的密碼，建議修改",
   "webui.changePassword": "修改密碼",
   "webui.currentPassword": "目前密碼",
   "webui.currentPasswordPlaceholder": "請輸入目前密碼",

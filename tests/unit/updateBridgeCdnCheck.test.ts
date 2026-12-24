@@ -70,10 +70,10 @@ vi.mock('@process/services/i18n', () => ({
   default: { t: (key: string) => key },
 }));
 
-// The fixtures below are mac-arm64 assets and both resolveCdnChannelFile and
-// pickRecommendedAsset read the host platform/arch, so pin the runtime to keep
-// results identical on every CI runner (linux/windows x64 would otherwise
-// filter the assets out and pick no recommended asset).
+// The fixtures below are mac-arm64 assets and pickRecommendedAsset reads the
+// host platform/arch, so pin the runtime to keep results identical on every CI
+// runner (linux/windows x64 would otherwise filter the assets out and pick no
+// recommended asset).
 import { afterAll, beforeAll } from 'vitest';
 
 const realPlatform = process.platform;
@@ -87,27 +87,31 @@ afterAll(() => {
   Object.defineProperty(process, 'arch', { value: realArch, configurable: true });
 });
 
-const CDN_YML = `version: 2.1.45
-files:
-  - url: AionUi-2.1.45-mac-arm64.zip
-    size: 100
-  - url: AionUi-2.1.45-mac-arm64.dmg
-    size: 200
-path: AionUi-2.1.45-mac-arm64.zip
-releaseDate: '2026-07-31T14:45:19.381Z'
-`;
-
-const GITHUB_RELEASES = [
+const makeGitHubReleases = (version: string) => [
   {
-    tag_name: 'v2.1.45',
-    name: 'v2.1.45',
+    tag_name: `v${version}`,
+    name: `v${version}`,
     body: 'changelog body',
-    html_url: 'https://github.com/iOfficeAI/AionUi/releases/tag/v2.1.45',
+    html_url: `https://github.com/timurinal/AionUI/releases/tag/v${version}`,
     prerelease: false,
     draft: false,
-    assets: [],
+    assets: [
+      {
+        name: `AionUi-${version}-mac-arm64.zip`,
+        browser_download_url: `https://github.com/timurinal/AionUI/releases/download/v${version}/AionUi-${version}-mac-arm64.zip`,
+        size: 100,
+      },
+      {
+        name: `AionUi-${version}-mac-arm64.dmg`,
+        browser_download_url: `https://github.com/timurinal/AionUI/releases/download/v${version}/AionUi-${version}-mac-arm64.dmg`,
+        size: 200,
+        content_type: 'application/x-apple-diskimage',
+      },
+    ],
   },
 ];
+
+const GITHUB_RELEASES = makeGitHubReleases('2.1.45');
 
 const getCheckHandler = async () => {
   vi.resetModules();
@@ -120,21 +124,11 @@ const getCheckHandler = async () => {
   return lastCall[0];
 };
 
-type FetchScenario = {
-  cdn?: () => Promise<Response> | Response;
-  github?: () => Promise<Response> | Response;
-};
-
-const stubFetch = (scenario: FetchScenario) => {
+const stubFetch = (github: () => Promise<Response> | Response) => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('https://static.aionui.com/releases/latest')) {
-      if (!scenario.cdn) throw new Error('unexpected CDN request');
-      return scenario.cdn();
-    }
     if (url.startsWith('https://api.github.com/')) {
-      if (!scenario.github) throw new Error('github unreachable');
-      return scenario.github();
+      return github();
     }
     throw new Error(`unexpected fetch: ${url}`);
   });
@@ -142,10 +136,9 @@ const stubFetch = (scenario: FetchScenario) => {
   return fetchMock;
 };
 
-const ymlResponse = (body: string) => new Response(body, { status: 200 });
 const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-describe('update.check CDN-first', () => {
+describe('update.check GitHub release feed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -154,62 +147,47 @@ describe('update.check CDN-first', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reports an update from the CDN manifest and attaches GitHub notes', async () => {
-    stubFetch({ cdn: () => ymlResponse(CDN_YML), github: () => jsonResponse(GITHUB_RELEASES) });
+  it('reports an update from the fork GitHub release with notes and direct download URL', async () => {
+    const fetchMock = stubFetch(() => jsonResponse(GITHUB_RELEASES));
     const handler = await getCheckHandler();
     const res = await handler({});
     expect(res.success).toBe(true);
     expect(res.data?.updateAvailable).toBe(true);
     expect(res.data?.latest?.version).toBe('2.1.45');
     expect(res.data?.latest?.body).toBe('changelog body');
-    expect(res.data?.latest?.htmlUrl).toBe('https://github.com/iOfficeAI/AionUi/releases/tag/v2.1.45');
+    expect(res.data?.latest?.htmlUrl).toBe('https://github.com/timurinal/AionUI/releases/tag/v2.1.45');
     expect(res.data?.latest?.recommendedAsset?.url).toBe(
-      'https://static.aionui.com/releases/2.1.45/AionUi-2.1.45-mac-arm64.dmg'
+      'https://github.com/timurinal/AionUI/releases/download/v2.1.45/AionUi-2.1.45-mac-arm64.dmg'
     );
+    expect(fetchMock).toHaveBeenCalledWith('https://api.github.com/repos/timurinal/AionUI/releases', expect.anything());
   });
 
-  it('succeeds without notes when GitHub is unreachable', async () => {
-    stubFetch({ cdn: () => ymlResponse(CDN_YML) });
-    const handler = await getCheckHandler();
-    const res = await handler({});
-    expect(res.success).toBe(true);
-    expect(res.data?.updateAvailable).toBe(true);
-    expect(res.data?.latest?.body).toBeUndefined();
-    expect(res.data?.latest?.htmlUrl).toBe('');
-    expect(res.data?.latest?.assets.length).toBeGreaterThan(0);
-  });
-
-  it('ignores GitHub releases that do not match the CDN version', async () => {
-    stubFetch({
-      cdn: () => ymlResponse(CDN_YML),
-      github: () => jsonResponse([{ ...GITHUB_RELEASES[0], tag_name: 'v9.9.9' }]),
-    });
-    const handler = await getCheckHandler();
-    const res = await handler({});
-    expect(res.success).toBe(true);
-    expect(res.data?.latest?.body).toBeUndefined();
-  });
-
-  it('reports up-to-date when CDN version equals current version', async () => {
-    stubFetch({
-      cdn: () => ymlResponse(CDN_YML.replace(/2\.1\.45/g, '2.1.40')),
-      github: () => jsonResponse([]),
-    });
+  it('reports up-to-date when the latest GitHub release equals the current version', async () => {
+    stubFetch(() => jsonResponse(makeGitHubReleases('2.1.40')));
     const handler = await getCheckHandler();
     const res = await handler({});
     expect(res.success).toBe(true);
     expect(res.data?.updateAvailable).toBe(false);
   });
 
-  it('fails the check when the CDN manifest request fails', async () => {
-    stubFetch({ cdn: () => new Response('nope', { status: 502 }), github: () => jsonResponse(GITHUB_RELEASES) });
+  it('ignores draft releases', async () => {
+    stubFetch(() => jsonResponse([{ ...GITHUB_RELEASES[0], draft: true }]));
+    const handler = await getCheckHandler();
+    const res = await handler({});
+    expect(res.success).toBe(true);
+    expect(res.data?.updateAvailable).toBe(false);
+    expect(res.data?.latest).toBeUndefined();
+  });
+
+  it('fails the check when the GitHub API request fails', async () => {
+    stubFetch(() => new Response('nope', { status: 502 }));
     const handler = await getCheckHandler();
     const res = await handler({});
     expect(res.success).toBe(false);
   });
 
-  it('fails the check when the CDN manifest is malformed', async () => {
-    stubFetch({ cdn: () => ymlResponse('not: [valid'), github: () => jsonResponse(GITHUB_RELEASES) });
+  it('fails the check when the GitHub API response is not a release list', async () => {
+    stubFetch(() => jsonResponse({ message: 'unexpected shape' }));
     const handler = await getCheckHandler();
     const res = await handler({});
     expect(res.success).toBe(false);

@@ -4,7 +4,7 @@
  * Copyright 2025 AionUi (aionui.com)
  * SPDX-License-Identifier: Apache-2.0
  *
- * Pure Bun CLI — launches the WebUI (backend + static server + auth) without
+ * Pure Bun CLI — launches the WebUI (backend + static server) without
  * starting Electron. Replaces the former `electron-vite dev -- --webui` flow.
  *
  * Env vars:
@@ -183,22 +183,6 @@ function augmentPathWithNvm(): void {
   }
 }
 
-/**
- * Read the WebUI admin username from backend. Returns 'admin' as a best-effort
- * fallback — useful when the backend is unreachable or the SQLite users row
- * has not been seeded yet.
- */
-async function fetchAdminUsername(backendPort: number): Promise<string> {
-  try {
-    const res = await fetch(`http://127.0.0.1:${backendPort}/api/auth/internal/users/system`);
-    if (!res.ok) return 'admin';
-    const json = (await res.json()) as { data?: { username?: string } };
-    return json.data?.username || 'admin';
-  } catch {
-    return 'admin';
-  }
-}
-
 async function main(): Promise<void> {
   augmentPathWithNvm();
   runPackageIfNeeded();
@@ -211,8 +195,8 @@ async function main(): Promise<void> {
     noOpenFlag: has('--no-open'),
   });
   // One working dir for the whole standalone webui: backend SQLite and chat
-  // history live here. Admin credentials live in the backend's users table.
-  // This keeps `bun run webui` fully self-contained on hosts without AionUi.app.
+  // history live here. This keeps `bun run webui` fully self-contained on hosts
+  // without AionUi.app.
   const workDir = resolveBackendDataDir();
   const staticDir = resolveStaticDir();
   const backendBin = resolveBackendBinary();
@@ -253,44 +237,6 @@ async function main(): Promise<void> {
   console.log('AionUi WebUI is ready');
   console.log(`  Local  : ${handle.localUrl}`);
   if (handle.networkUrl) console.log(`  Network: ${handle.networkUrl}`);
-
-  // If SQLite has no admin yet (fresh install), seed one via backend and print
-  // the plaintext credentials. Mirrors webuiBridge.ts:maybeSeedInitialPassword
-  // for the Electron path — SQLite is now the single source of truth.
-  //
-  // Username is surfaced explicitly: legacy dev databases may have the seeded
-  // user as `system` instead of `admin`, and Electron users can rename it via
-  // Settings. Always read it from the backend rather than assuming a value.
-  try {
-    const statusRes = await fetch(`http://127.0.0.1:${handle.backendPort}/api/auth/status`);
-    if (statusRes.ok) {
-      const status = (await statusRes.json()) as { needs_setup?: boolean };
-      if (status.needs_setup === true) {
-        const resetRes = await fetch(`http://127.0.0.1:${handle.backendPort}/api/webui/reset-password`, {
-          method: 'POST',
-        });
-        if (resetRes.ok) {
-          const payload = (await resetRes.json()) as { data?: { new_password?: string } };
-          const initialPassword = payload.data?.new_password;
-          if (initialPassword) {
-            const adminUsername = await fetchAdminUsername(handle.backendPort);
-            console.log('');
-            console.log(`Initial admin username: ${adminUsername}`);
-            console.log(`Initial admin password: ${initialPassword}`);
-            console.log('(change them after first login)');
-          }
-        }
-      } else {
-        // Credentials already exist; just remind the user what username to use.
-        const adminUsername = await fetchAdminUsername(handle.backendPort);
-        console.log('');
-        console.log(`Login username: ${adminUsername}`);
-        console.log('(forgot the password? run `bun run resetpass` to generate a new one)');
-      }
-    }
-  } catch (err) {
-    console.warn('[webui] could not query admin credentials:', err);
-  }
 
   if (autoOpenBrowser) {
     const openResult = openBrowserUrl(handle.localUrl);

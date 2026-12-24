@@ -71,7 +71,7 @@ const makeGitHubReleaseResponse = () => [
     tag_name: 'v1.9.22',
     name: 'v1.9.22',
     body: 'release notes',
-    html_url: 'https://github.com/iOfficeAI/AionUi/releases/tag/v1.9.22',
+    html_url: 'https://github.com/timurinal/AionUI/releases/tag/v1.9.22',
     published_at: '2026-04-29T00:00:00Z',
     prerelease: false,
     draft: false,
@@ -79,20 +79,20 @@ const makeGitHubReleaseResponse = () => [
       {
         name: 'AionUi-1.9.22-mac-arm64.dmg',
         browser_download_url:
-          'https://github.com/iOfficeAI/AionUi/releases/download/v1.9.22/AionUi-1.9.22-mac-arm64.dmg',
+          'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-mac-arm64.dmg',
         size: 123,
         content_type: 'application/x-apple-diskimage',
       },
       {
         name: 'AionUi-1.9.22-win-x64.exe',
-        browser_download_url: 'https://github.com/iOfficeAI/AionUi/releases/download/v1.9.22/AionUi-1.9.22-win-x64.exe',
+        browser_download_url: 'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-win-x64.exe',
         size: 456,
         content_type: 'application/vnd.microsoft.portable-executable',
       },
       {
         name: 'AionUi-1.9.22-linux-amd64.deb',
         browser_download_url:
-          'https://github.com/iOfficeAI/AionUi/releases/download/v1.9.22/AionUi-1.9.22-linux-amd64.deb',
+          'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-linux-amd64.deb',
         size: 789,
       },
     ],
@@ -134,28 +134,13 @@ const makeDeferred = () => {
   return { promise, resolve, reject };
 };
 
-// The check flow is CDN-first: the channel yml is the authoritative source of
-// version + assets, GitHub only enriches release notes. Serve both hosts.
-const CDN_CHANNEL_YML = `version: 1.9.22
-files:
-  - url: AionUi-1.9.22-mac-arm64.dmg
-    size: 123
-  - url: AionUi-1.9.22-win-x64.exe
-    size: 456
-  - url: AionUi-1.9.22-linux-amd64.deb
-    size: 789
-path: AionUi-1.9.22-mac-arm64.dmg
-releaseDate: '2026-04-29T00:00:00Z'
-`;
-
-const stubCdnAndGitHubFetch = () => {
+// GitHub Releases of the fork is the single source of truth for the update
+// feed — no CDN host is contacted.
+const stubGitHubFetch = (releases: unknown[] = makeGitHubReleaseResponse()) => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('https://static.aionui.com/releases/latest')) {
-      return new Response(CDN_CHANNEL_YML, { status: 200 });
-    }
     if (url.startsWith('https://api.github.com/')) {
-      return new Response(JSON.stringify(makeGitHubReleaseResponse()), { status: 200 });
+      return new Response(JSON.stringify(releases), { status: 200 });
     }
     throw new Error(`unexpected fetch: ${url}`);
   });
@@ -163,55 +148,83 @@ const stubCdnAndGitHubFetch = () => {
   return fetchMock;
 };
 
-describe('updateBridge CDN URL rewriting', () => {
+describe('updateBridge GitHub release feed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('rewrites asset.url to the CDN path and keeps GitHub URL in fallbackUrl', async () => {
-    const fetchMock = stubCdnAndGitHubFetch();
+  it('maps GitHub release assets directly to the fork release download URLs', async () => {
+    const fetchMock = stubGitHubFetch();
 
     try {
       const handler = await getCheckHandler();
-      const result = await handler({ repo: 'iOfficeAI/AionUi' });
+      const result = await handler({});
 
       expect(result.success).toBe(true);
       expect(result.data?.currentVersion).toBe('1.0.0');
+      expect(result.data?.latest?.htmlUrl).toBe('https://github.com/timurinal/AionUI/releases/tag/v1.9.22');
       const assets = result.data?.latest?.assets ?? [];
       expect(assets.length).toBe(3);
 
       const macAsset = assets.find((a: { name: string }) => a.name === 'AionUi-1.9.22-mac-arm64.dmg');
       expect(macAsset).toBeDefined();
-      expect(macAsset?.url).toBe('https://static.aionui.com/releases/1.9.22/AionUi-1.9.22-mac-arm64.dmg');
-      expect(macAsset?.fallbackUrl).toBe(
-        'https://github.com/iOfficeAI/AionUi/releases/download/v1.9.22/AionUi-1.9.22-mac-arm64.dmg'
+      expect(macAsset?.url).toBe(
+        'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-mac-arm64.dmg'
       );
+      expect(macAsset?.fallbackUrl).toBeUndefined();
 
       const linuxAsset = assets.find((a: { name: string }) => a.name === 'AionUi-1.9.22-linux-amd64.deb');
-      expect(linuxAsset?.url).toBe('https://static.aionui.com/releases/1.9.22/AionUi-1.9.22-linux-amd64.deb');
-      expect(fetchMock).toHaveBeenCalled();
+      expect(linuxAsset?.url).toBe(
+        'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-linux-amd64.deb'
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://api.github.com/repos/timurinal/AionUI/releases',
+        expect.anything()
+      );
+      expect(fetchMock.mock.calls.every(([input]) => !String(input).includes('static.aionui.com'))).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('uses the normalized version (no v prefix) in the CDN path', async () => {
-    stubCdnAndGitHubFetch();
+  it('normalizes the v-prefixed tag to a semver version', async () => {
+    stubGitHubFetch();
 
     try {
       const handler = await getCheckHandler();
-      const result = await handler({ repo: 'iOfficeAI/AionUi' });
-      const asset = result.data?.latest?.assets?.[0];
-      expect(asset?.url).toMatch(/^https:\/\/static\.aionui\.com\/releases\/1\.9\.22\//);
-      expect(asset?.url).not.toMatch(/\/v1\.9\.22\//);
+      const result = await handler({});
+      expect(result.data?.latest?.tagName).toBe('v1.9.22');
+      expect(result.data?.latest?.version).toBe('1.9.22');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('ignores prerelease entries unless prereleases are requested', async () => {
+    const prerelease = {
+      ...makeGitHubReleaseResponse()[0],
+      tag_name: 'v2.0.0',
+      name: 'v2.0.0',
+      html_url: 'https://github.com/timurinal/AionUI/releases/tag/v2.0.0',
+      prerelease: true,
+    };
+    stubGitHubFetch([prerelease, ...makeGitHubReleaseResponse()]);
+
+    try {
+      const handler = await getCheckHandler();
+      const stable = await handler({});
+      expect(stable.data?.latest?.version).toBe('1.9.22');
+
+      const withPrerelease = await handler({ includePrerelease: true });
+      expect(withPrerelease.data?.latest?.version).toBe('2.0.0');
     } finally {
       vi.unstubAllGlobals();
     }
   });
 });
 
-describe('updateBridge allowlist includes CDN host', () => {
-  it('accepts static.aionui.com URLs for download', async () => {
+describe('updateBridge download allowlist', () => {
+  it('accepts GitHub release download URLs', async () => {
     vi.resetModules();
     vi.clearAllMocks();
 
@@ -239,7 +252,7 @@ describe('updateBridge allowlist includes CDN host', () => {
 
       const result = await handler({
         downloadId: 'manual-download-1',
-        url: 'https://static.aionui.com/releases/1.9.22/AionUi-1.9.22-mac-arm64.dmg',
+        url: 'https://github.com/timurinal/AionUI/releases/download/v1.9.22/AionUi-1.9.22-mac-arm64.dmg',
         file_name: 'AionUi-1.9.22-mac-arm64.dmg',
       });
 
@@ -248,6 +261,28 @@ describe('updateBridge allowlist includes CDN host', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('rejects the retired static.aionui.com CDN host', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+
+    const { initUpdateBridge } = await import('@process/bridge/updateBridge');
+    const { ipcBridge } = await import('@/common');
+
+    initUpdateBridge();
+
+    const provider = vi.mocked(ipcBridge.update.download.provider);
+    const lastCall = provider.mock.calls.at(-1);
+    if (!lastCall) throw new Error('update.download handler not registered');
+    const handler = lastCall[0];
+
+    const result = await handler({
+      url: 'https://static.aionui.com/releases/1.9.22/AionUi-1.9.22-mac-arm64.dmg',
+      file_name: 'AionUi-1.9.22-mac-arm64.dmg',
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it('rejects non-allowlisted hosts', async () => {

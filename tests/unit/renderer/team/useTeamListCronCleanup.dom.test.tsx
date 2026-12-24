@@ -11,10 +11,6 @@ const { getConversationOrNullMock, eventChannel } = vi.hoisted(() => ({
   eventChannel: { on: vi.fn(() => () => {}) },
 }));
 
-vi.mock('@/renderer/hooks/context/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'user-1' } }),
-}));
-
 vi.mock('@/common', () => ({
   ipcBridge: {
     cron: {

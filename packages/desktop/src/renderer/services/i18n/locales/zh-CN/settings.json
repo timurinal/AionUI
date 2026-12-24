@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "生成二维码失败",
   "webui.accountInfo": "账户信息",
   "webui.username": "用户名",
-  "webui.initialPassword": "初始密码",
-  "webui.initialPasswordDesc": "首次启动时生成的密码，建议修改",
   "webui.changePassword": "修改密码",
   "webui.currentPassword": "当前密码",
   "webui.currentPasswordPlaceholder": "请输入当前密码",

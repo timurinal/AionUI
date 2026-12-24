@@ -10,11 +10,10 @@
 
 /**
  * The loop warning is the only "detect → warn → stop" path this feature has, and
- * it was DEAD in the desktop app: `AuthContext.refresh()` takes an
- * `isDesktopRuntime` branch that sets `user` to `null`, so `Router.tsx` passed
- * `undefined` into the hook and `shouldShowRateLimitNotice` refused every event.
- * The pure-function tests stayed green because they always supplied an id by
- * hand — nothing covered "can the desktop app obtain one at all".
+ * it was DEAD in the desktop app: the renderer keeps no signed-in user identity,
+ * so `Router.tsx` passed `undefined` into the hook and `shouldShowRateLimitNotice`
+ * refused every event. The pure-function tests stayed green because they always
+ * supplied an id by hand — nothing covered "can the app obtain one at all".
  *
  * These tests pin the hook level instead: given no id from the caller, the
  * notice must still appear for THIS client's events, and must still be withheld
@@ -104,7 +103,7 @@ describe('useCrossSessionRateLimitNotice — resolving the current user', () => 
     currentUserInvoke.mockResolvedValue({ id: 'system_default_user', username: 'admin' });
   });
 
-  /** The desktop case: AuthContext hands the hook nothing. */
+  /** The desktop case: the caller hands the hook no user id. */
   it('shows the notice when the caller supplies no id, by asking the backend who this client is', async () => {
     render(<Host />);
     await waitFor(() => expect(currentUserInvoke).toHaveBeenCalled());

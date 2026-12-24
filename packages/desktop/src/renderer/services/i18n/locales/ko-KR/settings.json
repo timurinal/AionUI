@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "QR 코드 생성 실패",
   "webui.accountInfo": "계정 정보",
   "webui.username": "사용자 이름",
-  "webui.initialPassword": "초기 비밀번호",
-  "webui.initialPasswordDesc": "처음 시작 시 생성된 비밀번호, 변경하세요",
   "webui.changePassword": "비밀번호 변경",
   "webui.currentPassword": "현재 비밀번호",
   "webui.currentPasswordPlaceholder": "현재 비밀번호 입력",

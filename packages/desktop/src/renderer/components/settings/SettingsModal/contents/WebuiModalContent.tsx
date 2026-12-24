@@ -82,21 +82,13 @@ const WebuiModalContent: React.FC = () => {
   const isDesktop = isElectronDesktop();
 
   const [status, setStatus] = useState<IWebUIStatus | null>(null);
-  const [loading, setLoading] = useState(false);
   const [startLoading, setStartLoading] = useState(false);
   const port = WEBUI_DEFAULT_PORT;
   const [webuiEnabled, setWebuiEnabled] = useState(false);
   const [allowRemotePreference, setAllowRemotePreference] = useState(false);
   const [cachedIP, setCachedIP] = useState<string | null>(null);
-  const [cachedPassword, setCachedPassword] = useState<string | null>(null);
-  // 标记密码是否可以明文显示（首次启动且未复制过）/ Flag for plaintext password display (first startup and not copied)
-  const [canShowPlainPassword, setCanShowPlainPassword] = useState(false);
-  // 设置新密码弹窗 / Set new password modal
-  const [setPasswordModalVisible, setSetPasswordModalVisible] = useState(false);
-  const [passwordLoading, setPasswordLoading] = useState(false);
   const [setUsernameModalVisible, setSetUsernameModalVisible] = useState(false);
   const [usernameLoading, setUsernameLoading] = useState(false);
-  const [form] = Form.useForm();
   const [usernameForm] = Form.useForm();
 
   // 二维码登录相关状态 / QR code login related state
@@ -107,7 +99,6 @@ const WebuiModalContent: React.FC = () => {
 
   // 加载状态 / Load status
   const loadStatus = useCallback(async () => {
-    setLoading(true);
     try {
       const savedAllowRemote = configService.get(DESKTOP_WEBUI_ALLOW_REMOTE_KEY) ?? false;
       setAllowRemotePreference(savedAllowRemote === true);
@@ -137,13 +128,6 @@ const WebuiModalContent: React.FC = () => {
             setCachedIP(match[1]);
           }
         }
-        if (statusData.initialPassword) {
-          setCachedPassword(statusData.initialPassword);
-          // 有初始密码说明可以显示明文 / Having initial password means can show plaintext
-          setCanShowPlainPassword(true);
-        }
-        // 注意：如果 running 但没有密码，会在下面的 useEffect 中自动重置
-        // Note: If running but no password, auto-reset will be triggered in the useEffect below
       } else {
         // getStatus failed — fall back to treating server as stopped rather
         // than believing a possibly-stale config flag.
@@ -162,8 +146,6 @@ const WebuiModalContent: React.FC = () => {
     } catch (error) {
       console.error('[WebuiModal] Failed to load WebUI status:', error);
       setWebuiEnabled(false);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -187,7 +169,6 @@ const WebuiModalContent: React.FC = () => {
           localUrl: data.localUrl ?? `http://localhost:${data.port ?? WEBUI_DEFAULT_PORT}`,
           networkUrl: data.networkUrl,
           lanIP: prev?.lanIP,
-          initialPassword: prev?.initialPassword,
         }));
         if (data.networkUrl) {
           const match = data.networkUrl.match(/http:\/\/([^:]+):/);
@@ -199,20 +180,6 @@ const WebuiModalContent: React.FC = () => {
     });
     return () => unsubscribe();
   }, []);
-
-  // 注意：不再自动重置密码，用户已有密码存储在数据库中
-  // Note: No longer auto-reset password, user already has password stored in database
-  // 如果用户忘记密码，可以手动点击重置按钮
-  // If user forgets password, they can manually click reset button
-  useEffect(() => {
-    // 仅在组件首次加载且没有显示过密码时，标记为密文状态
-    // Only when component first loads and password hasn't been shown, mark as hidden
-    if (status?.running && !status?.initialPassword && !cachedPassword && !loading) {
-      // 不自动重置，只是确保密码显示为 ******
-      // Don't auto-reset, just ensure password shows as ******
-      setCanShowPlainPassword(false);
-    }
-  }, [status?.running, status?.initialPassword, cachedPassword, loading]);
 
   // 获取当前 IP 地址 / Get current IP
   const getLocalIP = useCallback(() => {
@@ -258,13 +225,8 @@ const WebuiModalContent: React.FC = () => {
         const startResult = await webui.start.invoke({ port, allowRemote: allowRemotePreference });
 
         const responseIP = startResult.lanIP || currentIP;
-        const responsePassword = startResult.initialPassword;
 
         if (responseIP) setCachedIP(responseIP);
-        if (responsePassword) {
-          setCachedPassword(responsePassword);
-          setCanShowPlainPassword(true);
-        }
 
         setStatus((prev) => ({
           ...(prev || { adminUsername: 'admin' }),
@@ -274,7 +236,6 @@ const WebuiModalContent: React.FC = () => {
           localUrl,
           networkUrl: allowRemotePreference && responseIP ? `http://${responseIP}:${port}` : undefined,
           lanIP: responseIP,
-          initialPassword: responsePassword || cachedPassword || prev?.initialPassword,
         }));
 
         await configService.set(DESKTOP_WEBUI_ENABLED_KEY, true);
@@ -322,10 +283,8 @@ const WebuiModalContent: React.FC = () => {
         const startResult = await webui.start.invoke({ port, allowRemote: checked });
 
         const responseIP = startResult.lanIP;
-        const responsePassword = startResult.initialPassword;
 
         if (responseIP) setCachedIP(responseIP);
-        if (responsePassword) setCachedPassword(responsePassword);
 
         setStatus((prev) => ({
           ...(prev || { adminUsername: 'admin' }),
@@ -335,7 +294,6 @@ const WebuiModalContent: React.FC = () => {
           localUrl: `http://localhost:${port}`,
           networkUrl: checked && responseIP ? `http://${responseIP}:${port}` : undefined,
           lanIP: responseIP,
-          initialPassword: responsePassword || cachedPassword || prev?.initialPassword,
         }));
 
         await configService.set(DESKTOP_WEBUI_ALLOW_REMOTE_KEY, checked);
@@ -391,56 +349,11 @@ const WebuiModalContent: React.FC = () => {
     Message.success(t('common.copySuccess'));
   };
 
-  // 打开设置新密码弹窗 / Open set new password modal
-  const handleResetPassword = () => {
-    form.resetFields();
-    setSetPasswordModalVisible(true);
-  };
-
   const handleResetUsername = () => {
     usernameForm.setFieldsValue({
       newUsername: status?.adminUsername || 'admin',
     });
     setSetUsernameModalVisible(true);
-  };
-
-  // 提交新密码 / Submit new password
-  const handleSetNewPassword = async () => {
-    try {
-      const values = await form.validate();
-      setPasswordLoading(true);
-
-      // changePassword goes through httpBridge; on 4xx/5xx it throws
-      // BackendHttpError, caught below and translated via errorCodeMap.
-      await webui.changePassword.invoke({
-        newPassword: values.newPassword,
-      });
-      Message.success(t('settings.webui.passwordChanged'));
-      setSetPasswordModalVisible(false);
-      form.resetFields();
-      // 更新缓存的密码为新密码，不再显示明文 / Update cached password, no longer show plaintext
-      setCachedPassword(values.newPassword);
-      setCanShowPlainPassword(false);
-      setStatus((prev) => (prev ? { ...prev, initialPassword: undefined } : null));
-    } catch (error) {
-      console.error('Set new password error:', error);
-      const errorCodeMap: Record<string, string> = {
-        PASSWORD_TOO_SHORT: t('settings.webui.passwordTooShort'),
-        PASSWORD_TOO_LONG: t('settings.webui.passwordTooLong'),
-        PASSWORD_TOO_COMMON: t('settings.webui.passwordTooCommon'),
-      };
-      const rawMsg =
-        isBackendHttpError(error) && error.backendMessage
-          ? error.backendMessage
-          : error instanceof Error
-            ? error.message
-            : '';
-      const codes = rawMsg.split('; ');
-      const translated = codes.map((code) => errorCodeMap[code]).filter(Boolean);
-      Message.error(translated.length > 0 ? translated.join('; ') : rawMsg || t('settings.webui.passwordChangeFailed'));
-    } finally {
-      setPasswordLoading(false);
-    }
   };
 
   const handleSetNewUsername = async () => {
@@ -540,18 +453,7 @@ const WebuiModalContent: React.FC = () => {
     return formatTime(timestamp, i18n.language, { hour: '2-digit', minute: '2-digit' });
   };
 
-  // 获取实际密码 / Get actual password
-  const actualPassword = status?.initialPassword || cachedPassword;
-  // 获取显示的密码 / Get display password
-  // 密码默认显示 ***，只在首次启动时显示明文 / Password shows *** by default, only show plaintext on first startup
-  // 重置中显示加载状态 / Show loading state when resetting
-  const getDisplayPassword = () => {
-    // 可以显示明文且有密码时显示明文 / Show plaintext when allowed and has password
-    if (canShowPlainPassword && actualPassword) return actualPassword;
-    // 否则显示 ****** / Otherwise show ******
-    return t('settings.webui.passwordHidden');
-  };
-  const displayPassword = getDisplayPassword();
+  // 获取显示的用户名 / Get display username
   const displayUsername = status?.adminUsername || 'admin';
 
   // 浏览器端只显示 Channels 配置，不显示 WebUI 服务配置 / In browser mode, only show Channels config, not WebUI service config
@@ -707,24 +609,6 @@ const WebuiModalContent: React.FC = () => {
                   size='mini'
                   className='rd-100px !px-6px inline-flex items-center !h-24px'
                   onClick={handleResetUsername}
-                >
-                  <EditTwo size={14} />
-                </Button>
-              </Tooltip>
-            </div>
-          </div>
-
-          {/* 密码 / Password */}
-          <div className='flex items-center justify-between gap-12px py-12px'>
-            <span className='text-14px text-t-secondary shrink-0'>{t('settings.webui.initialPassword')}:</span>
-            <div className='inline-flex items-center gap-8px rd-100px border border-line bg-fill-1 px-10px py-4px min-w-0'>
-              <span className='text-14px text-t-primary truncate'>{displayPassword}</span>
-              <Tooltip content={t('settings.webui.resetPasswordTooltip')}>
-                <Button
-                  type='text'
-                  size='mini'
-                  className='rd-100px !px-6px inline-flex items-center !h-24px'
-                  onClick={handleResetPassword}
                 >
                   <EditTwo size={14} />
                 </Button>
@@ -906,47 +790,6 @@ const WebuiModalContent: React.FC = () => {
             ]}
           >
             <Input placeholder={t('settings.webui.newUsernamePlaceholder')} />
-          </Form.Item>
-        </Form>
-      </AionModal>
-
-      {/* 设置新密码弹窗 / Set New Password Modal */}
-      <AionModal
-        visible={setPasswordModalVisible}
-        onCancel={() => setSetPasswordModalVisible(false)}
-        onOk={handleSetNewPassword}
-        confirmLoading={passwordLoading}
-        title={t('settings.webui.setNewPassword')}
-        size='small'
-      >
-        <Form form={form} layout='vertical' className='pt-16px'>
-          <Form.Item
-            label={t('settings.webui.newPassword')}
-            field='newPassword'
-            rules={[
-              { required: true, message: t('settings.webui.newPasswordRequired') },
-              { minLength: 8, message: t('settings.webui.passwordMinLength') },
-            ]}
-          >
-            <Input.Password placeholder={t('settings.webui.newPasswordPlaceholder')} />
-          </Form.Item>
-          <Form.Item
-            label={t('settings.webui.confirmPassword')}
-            field='confirmPassword'
-            rules={[
-              { required: true, message: t('settings.webui.confirmPasswordRequired') },
-              {
-                validator: (value, callback) => {
-                  if (value !== form.getFieldValue('newPassword')) {
-                    callback(t('settings.webui.passwordMismatch'));
-                  } else {
-                    callback();
-                  }
-                },
-              },
-            ]}
-          >
-            <Input.Password placeholder={t('settings.webui.confirmPasswordPlaceholder')} />
           </Form.Item>
         </Form>
       </AionModal>

@@ -1,6 +1,5 @@
 // src/renderer/pages/team/hooks/useTeamList.ts
 import { ipcBridge } from '@/common';
-import { useAuth } from '@renderer/hooks/context/AuthContext';
 import type { TTeam } from '@/common/types/team/teamTypes';
 import { useCallback, useEffect } from 'react';
 import useSWR from 'swr';
@@ -9,8 +8,7 @@ import { removeTeamWithCronCleanup } from '../utils/removeTeamAssistantWithCronC
 import { pruneOrphanTeamStorage } from '../utils/teamStorage';
 
 export function useTeamList() {
-  const { user } = useAuth();
-  const user_id = user?.id ?? 'system_default_user';
+  const user_id = 'system_default_user';
 
   const { data, mutate } = useSWR<TTeam[]>(`teams/${user_id}`, () => ipcBridge.team.list.invoke({ user_id }), {
     revalidateOnFocus: false,

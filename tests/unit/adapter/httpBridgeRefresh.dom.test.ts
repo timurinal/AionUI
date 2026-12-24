@@ -29,9 +29,9 @@ function errorResponse(status: number, body: unknown) {
   };
 }
 
-describe('httpRequest 401 → refresh → replay (WebUI #4124 fix)', () => {
+describe('httpRequest 401 handling (no session refresh)', () => {
   beforeEach(() => {
-    // Browser mode so getBaseUrl() === '' and refresh is active.
+    // Browser mode so getBaseUrl() === ''.
     delete (window as WindowWithPort).__backendPort;
     vi.restoreAllMocks();
   });
@@ -41,28 +41,8 @@ describe('httpRequest 401 → refresh → replay (WebUI #4124 fix)', () => {
     delete (window as WindowWithPort).__backendPort;
   });
 
-  it('refreshes once and replays the original request on 401, returning unwrapped data', async () => {
-    let dataCalls = 0;
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url === '/api/auth/refresh') return { ok: true };
-      dataCalls += 1;
-      if (dataCalls === 1) return errorResponse(401, { code: 'UNAUTHORIZED', error: 'expired' });
-      return jsonResponse(200, { data: { value: 42 } });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    await expect(httpRequest('GET', '/api/data')).resolves.toEqual({ value: 42 });
-
-    // original 401 + refresh + replay = 3 calls
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/data', '/api/auth/refresh', '/api/data']);
-  });
-
-  it('throws the original 401 when the refresh also fails (no infinite retry)', async () => {
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url === '/api/auth/refresh') return { ok: false, status: 401 };
-      return errorResponse(401, { code: 'UNAUTHORIZED', error: 'expired' });
-    });
+  it('surfaces a 401 as BackendHttpError without refreshing or replaying', async () => {
+    const fetchMock = vi.fn(async () => errorResponse(401, { code: 'UNAUTHORIZED', error: 'expired' }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(httpRequest('GET', '/api/data')).rejects.toMatchObject({
@@ -71,11 +51,11 @@ describe('httpRequest 401 → refresh → replay (WebUI #4124 fix)', () => {
       code: 'UNAUTHORIZED',
     });
 
-    // original 401 + one refresh attempt, then give up (no replay)
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/data']);
   });
 
-  it('does not refresh when the first response succeeds', async () => {
+  it('does not make any refresh request when the first response succeeds', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { data: { ok: true } }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -85,7 +65,7 @@ describe('httpRequest 401 → refresh → replay (WebUI #4124 fix)', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/refresh', expect.anything());
   });
 
-  it('does not recurse when the refresh endpoint itself returns 401', async () => {
+  it('surfaces a 401 from auth routes as a normal HTTP error', async () => {
     const fetchMock = vi.fn(async () => errorResponse(401, { code: 'UNAUTHORIZED', error: 'expired' }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -94,7 +74,6 @@ describe('httpRequest 401 → refresh → replay (WebUI #4124 fix)', () => {
       status: 401,
     });
 
-    // Called exactly once — the auth endpoint is exempt from refresh-replay.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

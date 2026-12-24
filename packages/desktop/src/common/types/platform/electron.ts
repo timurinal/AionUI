@@ -7,7 +7,6 @@ export interface WebUIStatus {
   networkUrl?: string;
   lanIP?: string;
   adminUsername: string;
-  initialPassword?: string;
 }
 
 export interface ElectronBridgeAPI {

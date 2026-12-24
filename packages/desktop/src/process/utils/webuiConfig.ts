@@ -58,10 +58,6 @@ async function writeWebUIDesktopEnabled(enabled: boolean): Promise<void> {
 export type WebUIUserConfig = {
   port?: number | string;
   allowRemote?: boolean;
-  // Legacy fields, retired in favor of SQLite users table. Present only when
-  // reading an older webui.config.json; stripped on every rewrite.
-  passwordHash?: string;
-  passwordUpdatedAt?: string;
   adminUsername?: string;
 };
 
@@ -106,8 +102,6 @@ export const loadUserWebUIConfig = (): { config: WebUIUserConfig; path: string |
 
 /**
  * Atomic write of webui.config.json into the Electron userData dir.
- * Drops legacy password fields (passwordHash / passwordUpdatedAt); the SQLite
- * users table is now the single source of truth for credentials.
  * Write-to-tmp-then-rename prevents corruption if the process is killed mid-write.
  */
 export const saveUserWebUIConfig = async (config: WebUIUserConfig): Promise<void> => {
@@ -169,22 +163,9 @@ export type DesktopWebUIHandle = {
   localUrl: string;
   networkUrl?: string;
   lanIP?: string;
-  initialPassword?: string;
 };
 
 let currentHandle: (WebHostHandle & { allowRemote: boolean }) | null = null;
-// First-use plaintext password for the active handle. Set by webui.start IPC
-// handler before startDesktopWebUI() when the backend reports needs_setup=true,
-// so Settings can display the generated password exactly once. Cleared on stop.
-let currentInitialPassword: string | undefined;
-
-/**
- * Stash the plaintext password to surface on the next `getDesktopWebUIStatus()`
- * or IPC start response. Call with `undefined` to clear.
- */
-export function setDesktopWebUIInitialPassword(password: string | undefined): void {
-  currentInitialPassword = password;
-}
 
 const getLanIP = (): string | null => {
   const nets = networkInterfaces();
@@ -205,7 +186,6 @@ const toDesktopHandle = (handle: WebHostHandle, allowRemote: boolean): DesktopWe
   localUrl: handle.localUrl,
   networkUrl: handle.networkUrl,
   lanIP: handle.lanIP,
-  initialPassword: currentInitialPassword,
 });
 
 /**
@@ -237,8 +217,8 @@ export async function startDesktopWebUI(opts: { port?: number; allowRemote?: boo
       version: app.getVersion(),
       isPackaged: app.isPackaged,
       resourcesPath: app.getAppPath(),
-      // webui.config.json must live next to the backend SQLite DB so --resetpass
-      // CLI and the runtime settings path read/write the same user record.
+      // webui.config.json must live next to the backend SQLite DB so the
+      // runtime settings path reads/writes the same user record.
       // getDataPath() returns ~/.aionui[-dev] symlink on macOS to sidestep
       // path-with-spaces issues under Application Support.
       userDataPath: getDataPath(),
@@ -273,7 +253,6 @@ export async function stopDesktopWebUI(): Promise<void> {
   const handle = currentHandle;
   if (!handle) return;
   currentHandle = null;
-  currentInitialPassword = undefined;
   try {
     await handle.stop();
   } catch (err) {
@@ -292,7 +271,6 @@ export function getDesktopWebUIStatus(): {
   localUrl: string;
   networkUrl?: string;
   lanIP?: string;
-  initialPassword?: string;
 } {
   if (!currentHandle) {
     const lanIP = getLanIP();
@@ -311,7 +289,6 @@ export function getDesktopWebUIStatus(): {
     localUrl: currentHandle.localUrl,
     networkUrl: currentHandle.networkUrl,
     lanIP: currentHandle.lanIP,
-    initialPassword: currentInitialPassword,
   };
 }
 

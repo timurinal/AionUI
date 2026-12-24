@@ -253,13 +253,13 @@ export const auth = {
    * Which user id the backend attributes THIS client's requests to.
    *
    * Deliberately not `GET /api/auth/user`: the auth router builds its own
-   * `AuthState` whose identity mode is only ever `AionPro` or `UserSession`, so
+   * `AuthState` whose identity mode is only ever a managed identity or `UserSession`, so
    * in local identity mode that endpoint answers 401 while every ordinary route
    * is happily serving an injected default user. `/api/system/current-user`
    * sits behind the ORDINARY auth middleware, so it reports the same identity
    * the rest of the API scopes data by — in every identity mode.
    *
-   * Desktop needs this at all because `AuthContext` keeps `user` null there.
+   * Desktop and WebUI both use this to identify the current local user.
    */
   currentUser: httpGet<{ id: string; username: string }>('/api/system/current-user'),
 };
@@ -1587,7 +1587,6 @@ export interface IWebUIStatus {
   networkUrl?: string;
   lanIP?: string;
   adminUsername: string;
-  initialPassword?: string;
 }
 
 export interface IWebUIStartResult {
@@ -1596,7 +1595,6 @@ export interface IWebUIStartResult {
   localUrl: string;
   networkUrl?: string;
   lanIP?: string;
-  initialPassword?: string;
 }
 
 export const webui = {
@@ -1609,7 +1607,6 @@ export const webui = {
     localUrl?: string;
     networkUrl?: string;
     lanIP?: string;
-    initialPassword?: string;
   }>('webui.status-changed'),
   changePassword: httpPost<void, { newPassword: string }>('/api/webui/change-password', (p) => ({
     new_password: p.newPassword,

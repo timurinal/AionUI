@@ -38,11 +38,14 @@ describe('release packaging configuration', () => {
     expect(winBlock).not.toContain('    - zip');
   });
 
-  it('uploads mac zip artifacts without a stale Windows zip glob', () => {
-    const workflow = readProjectFile('.github/workflows/_build-reusable.yml');
+  it('fork build workflow stages installer artifacts for every platform', () => {
+    const workflow = readProjectFile('.github/workflows/build.yml');
 
-    expect(workflow).toContain('out/AionUi-*-mac-*.zip');
-    expect(workflow).not.toContain('out/AionUi-*-win32-*.zip');
+    expect(workflow).toContain('path: artifacts');
+    expect(workflow).toContain('if-no-files-found: error');
+    for (const platform of ['macos-arm64', 'macos-x64', 'windows-x64', 'linux-x64', 'linux-arm64']) {
+      expect(workflow).toContain(`platform: ${platform}`);
+    }
   });
 
   it('retries mac prepackaged builds with both dmg and zip targets', () => {

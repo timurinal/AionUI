@@ -69,9 +69,9 @@ export function useCrossSessionRateLimitNotice(currentUserId?: string): void {
   const { t } = useTranslation();
   const { setEnabled } = useCrossSessionMessageEnabled();
   const lastShownRef = useRef<Map<string, number>>(new Map());
-  // The caller cannot always supply an id: in the desktop app `AuthContext`
-  // keeps `user` null on purpose, so `user?.id` is `undefined` and the payload
-  // filter below would reject EVERY event — the warning was silently dead there.
+  // The caller cannot always supply an id: the desktop renderer keeps no
+  // signed-in user identity, so a caller passing `user?.id` hands the hook
+  // `undefined` and the payload filter below would reject EVERY event.
   // Ask the backend who this client is instead of widening the filter, so the
   // per-user check stays a real check rather than a platform exception.
   const [resolvedUserId, setResolvedUserId] = useState(currentUserId);

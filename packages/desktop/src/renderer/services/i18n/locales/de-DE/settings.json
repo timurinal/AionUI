@@ -489,8 +489,6 @@
   "webui.qrGenerateFailed": "QR-Code konnte nicht generiert werden",
   "webui.accountInfo": "Kontoinformationen",
   "webui.username": "Benutzername",
-  "webui.initialPassword": "Anfangspasswort",
-  "webui.initialPasswordDesc": "Beim ersten Start generiertes Passwort, bitte ändern",
   "webui.changePassword": "Passwort ändern",
   "webui.currentPassword": "Aktuelles Passwort",
   "webui.currentPasswordPlaceholder": "Aktuelles Passwort eingeben",

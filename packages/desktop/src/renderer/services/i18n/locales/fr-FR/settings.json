@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "Échec de la génération du QR code",
   "webui.accountInfo": "Informations du compte",
   "webui.username": "Nom d'utilisateur",
-  "webui.initialPassword": "Mot de passe initial",
-  "webui.initialPasswordDesc": "Mot de passe généré au premier démarrage, veuillez le changer",
   "webui.changePassword": "Changer le mot de passe",
   "webui.currentPassword": "Mot de passe actuel",
   "webui.currentPasswordPlaceholder": "Entrer le mot de passe actuel",

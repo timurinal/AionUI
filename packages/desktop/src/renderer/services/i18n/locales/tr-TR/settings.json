@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "QR kodu oluşturulamadı",
   "webui.accountInfo": "Hesap Bilgileri",
   "webui.username": "Kullanıcı Adı",
-  "webui.initialPassword": "İlk Şifre",
-  "webui.initialPasswordDesc": "İlk açılışta oluşturulan şifre, lütfen değiştirin",
   "webui.changePassword": "Şifreyi Değiştir",
   "webui.currentPassword": "Mevcut Şifre",
   "webui.currentPasswordPlaceholder": "Mevcut şifreyi girin",

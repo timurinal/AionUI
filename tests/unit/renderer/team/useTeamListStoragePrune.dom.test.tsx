@@ -13,10 +13,6 @@ import { useTeamList } from '@/renderer/pages/team/hooks/useTeamList';
 
 const { eventChannel } = vi.hoisted(() => ({ eventChannel: { on: vi.fn(() => () => {}) } }));
 
-vi.mock('@/renderer/hooks/context/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'user-1' } }),
-}));
-
 vi.mock('@/common', () => ({
   ipcBridge: {
     cron: { removeJob: { invoke: vi.fn() } },

@@ -6,13 +6,11 @@
 
 import { bridge } from '@/common/platform/bridge';
 import { WEBUI_DEFAULT_PORT } from '@/common/config/constants';
-import { refreshSession } from './sessionRefresh';
 import type { ElectronBridgeAPI } from '@/common/types/platform/electron';
 
 interface CustomWindow extends Window {
   electronAPI?: ElectronBridgeAPI;
   __bridgeEmitter?: { emit: (name: string, data: unknown) => void };
-  __websocketReconnect?: () => void;
 }
 
 type BrowserWebSocketPayload = { name: string; data?: unknown };
@@ -71,8 +69,8 @@ if (win.electronAPI) {
     },
   });
 } else {
-  // Web 环境 - 使用 WebSocket 通信，并在登录后自动补上已获取 Cookie 的连接
-  // Web runtime bridge: ensure the socket reconnects after login so session cookie can be sent.
+  // Web 环境 - 使用 WebSocket 通信
+  // Web runtime bridge.
   // Path must be `/ws` — web-host's static-server only proxies WebSocket upgrades under /ws.
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const defaultHost = `${window.location.hostname}:${WEBUI_DEFAULT_PORT}`;
@@ -111,7 +109,7 @@ if (win.electronAPI) {
     }
   };
 
-  // 2.简单的指数退避重连，等待服务端在登录成功后接受新连接
+  // 2.简单的指数退避重连
   const scheduleReconnect = () => {
     if (reconnectTimer !== null || !shouldReconnect) {
       return;
@@ -122,22 +120,6 @@ if (win.electronAPI) {
       reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_DELAY);
       connect();
     }, reconnectDelay);
-  };
-
-  // 跳转到登录页（已在登录页则跳过，防止无限刷新循环）
-  // Redirect to the login page (skipped when already there to avoid a reload loop).
-  const redirectToLogin = () => {
-    if (window.location.pathname === '/login' || window.location.hash.includes('/login')) {
-      return;
-    }
-
-    // 短暂延迟以便展示 UI 反馈；用 hash 导航留在 SPA 内（HashRouter），
-    // 避免整页刷新落到空 hash 造成白屏
-    // Short delay to surface any UI feedback; hash navigation stays within the SPA
-    // (HashRouter) instead of a full reload that would land on an empty hash.
-    setTimeout(() => {
-      window.location.hash = '/login';
-    }, 1000);
   };
 
   // 3.建立 WebSocket 连接（或复用已有的 OPEN/CONNECTING 状态）
@@ -185,14 +167,13 @@ if (win.electronAPI) {
           return;
         }
 
-        // 处理认证过期 - 先静默续期，成功则重连，失败才跳转登录页
-        // Handle auth expiration - try a silent refresh first; reconnect on success,
-        // and only fall back to the login page when the refresh token is also dead.
+        // 处理认证错误 - 终止自动重连并关闭连接，不跳转
+        // Handle auth errors as terminal — stop auto-reconnect and close the socket.
         if (isRealtimeAuthTerminalError(payload)) {
-          console.warn('[WebSocket] Authentication expired, attempting silent refresh');
+          console.warn('[WebSocket] Authentication terminal error, stopping reconnects');
 
-          // 续期期间暂停自动重连，避免拿着失效 Cookie 空转（#4124 的重连风暴）
-          // Pause auto-reconnect while refreshing so the dead cookie can't loop
+          // 暂停自动重连，避免拿着失效 Cookie 空转（#4124 的重连风暴）
+          // Pause auto-reconnect while closing so the dead cookie can't loop
           // (the #4124 reconnect storm).
           shouldReconnect = false;
           if (reconnectTimer !== null) {
@@ -200,18 +181,6 @@ if (win.electronAPI) {
             reconnectTimer = null;
           }
           socket?.close();
-
-          void refreshSession().then((refreshed) => {
-            if (refreshed) {
-              // 新 Cookie 已就位，重连即可携带
-              // Fresh cookie is in place — the reconnect carries it.
-              shouldReconnect = true;
-              reconnectDelay = 500;
-              connect();
-              return;
-            }
-            redirectToLogin();
-          });
 
           return;
         }
@@ -298,15 +267,4 @@ if (win.electronAPI) {
   });
 
   connect();
-
-  // Expose reconnection control for login flow
-  win.__websocketReconnect = () => {
-    shouldReconnect = true;
-    reconnectDelay = BASE_RECONNECT_DELAY;
-    if (reconnectTimer !== null) {
-      window.clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-    connect();
-  };
 }

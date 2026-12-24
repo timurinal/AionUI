@@ -499,8 +499,6 @@
   "webui.qrGenerateFailed": "ساخت QR کد ناموفق بود",
   "webui.accountInfo": "اطلاعات حساب",
   "webui.username": "نام کاربری",
-  "webui.initialPassword": "رمز عبور اولیه",
-  "webui.initialPasswordDesc": "رمز عبور در اولین اجرا ساخته شده است، لطفاً آن را تغییر دهید",
   "webui.changePassword": "تغییر رمز عبور",
   "webui.currentPassword": "رمز عبور فعلی",
   "webui.currentPasswordPlaceholder": "رمز عبور فعلی را وارد کنید",

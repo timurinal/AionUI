@@ -9,11 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Regression tests for the WebUI browser bridge socket.
  *
- * The browser adapter re-dials on demand so a login can immediately get a
- * cookie-bearing connection. That on-demand path used to ignore both the
- * pending backoff timer and the terminal-auth stop flag, so a WebUI whose
- * connection kept failing reconnected once per bridge emit instead of on the
- * backoff schedule.
+ * The browser adapter re-dials on demand. That on-demand path used to ignore
+ * both the pending backoff timer and the terminal-auth stop flag, so a WebUI
+ * whose connection kept failing reconnected once per bridge emit instead of on
+ * the backoff schedule.
  */
 
 const CLOSED = 3;
@@ -80,7 +79,6 @@ const loadBrowserAdapter = async () => {
   const win = window as unknown as Record<string, unknown>;
   delete win.electronAPI;
   delete win.__bridgeEmitter;
-  delete win.__websocketReconnect;
 
   vi.stubGlobal('WebSocket', FakeWebSocket);
 
@@ -166,8 +164,8 @@ describe('WebUI browser bridge socket', () => {
   it('backs off when the server accepts the upgrade and drops it immediately', async () => {
     await loadBrowserAdapter();
 
-    // A backend that rejects auth still completes the WebSocket handshake, so
-    // `open` fires on every attempt. The delay must keep growing regardless.
+    // A server that accepts the upgrade and drops it immediately still fires
+    // `open` on every attempt. The delay must keep growing regardless.
     await expectReconnectAt(500, 1);
     await expectReconnectAt(1000, 2);
     await expectReconnectAt(2000, 3);
@@ -208,40 +206,5 @@ describe('WebUI browser bridge socket', () => {
     await vi.advanceTimersByTimeAsync(30000);
 
     expect(FakeWebSocket.instances).toHaveLength(afterAuthFailure);
-  });
-
-  it('reconnects immediately when the login flow asks it to', async () => {
-    await loadBrowserAdapter();
-
-    latestSocket().acceptUpgrade();
-    latestSocket().deliver({ name: 'realtime.error', data: { code: 'REALTIME_AUTH_EXPIRED' } });
-    const afterAuthFailure = FakeWebSocket.instances.length;
-
-    const reconnect = (window as unknown as { __websocketReconnect?: () => void }).__websocketReconnect;
-    expect(reconnect).toBeTypeOf('function');
-    reconnect?.();
-
-    expect(FakeWebSocket.instances).toHaveLength(afterAuthFailure + 1);
-  });
-
-  it('cancels a pending backoff retry when the login flow reconnects', async () => {
-    await loadBrowserAdapter();
-
-    // Burn one retry so the next one is queued a full second out, then leave a
-    // retry pending — this is the state a user is in when they sign in while
-    // the socket is still failing.
-    await expectReconnectAt(500, 1);
-    latestSocket().acceptUpgrade();
-    latestSocket().close();
-
-    const beforeLogin = FakeWebSocket.instances.length;
-    (window as unknown as { __websocketReconnect?: () => void }).__websocketReconnect?.();
-
-    // Login dials straight away instead of waiting out the backoff.
-    expect(FakeWebSocket.instances).toHaveLength(beforeLogin + 1);
-
-    // The superseded timer must not fire a second, duplicate dial afterwards.
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(FakeWebSocket.instances).toHaveLength(beforeLogin + 1);
   });
 });

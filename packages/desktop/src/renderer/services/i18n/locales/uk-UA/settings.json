@@ -507,8 +507,6 @@
   "webui.qrGenerateFailed": "Не вдалося згенерувати QR-код",
   "webui.accountInfo": "Інформація про обліковий запис",
   "webui.username": "Ім'я користувача",
-  "webui.initialPassword": "Початковий пароль",
-  "webui.initialPasswordDesc": "Пароль, згенерований при першому запуску, рекомендується змінити",
   "webui.changePassword": "Змінити пароль",
   "webui.currentPassword": "Поточний пароль",
   "webui.currentPasswordPlaceholder": "Введіть поточний пароль",
