@@ -105,6 +105,9 @@ jobs:
         env:
           ELECTRON_CACHE: ${{ runner.temp }}/.cache/electron
           ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/.cache/electron-builder
+          # The renderer bundle is large; the default ~2GB Node heap OOMs on
+          # macos-15 runners during electron-vite build.
+          NODE_OPTIONS: '--max-old-space-size=8192'
 
       # electron-builder output location varies with config resolution; stage
       # installers from every known output dir before uploading.
